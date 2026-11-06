@@ -8,7 +8,19 @@ Demo chạy trên **DB riêng `lad_demo`** + Redis db 3 — dữ liệu dev (`la
 | Quản trị (dashboard) | http://localhost:5173/admin/login | `admin_demo` / `Admin@Demo2026` |
 | Web app mẫu (bị giám sát) | http://localhost:5173/login | `user001` … `user025` / `Demo@12345` |
 
-## 1. Ba lệnh
+## 1. Bấm đúp (cách nhanh nhất)
+
+Ở thư mục gốc dự án (và trên Desktop của máy demo) có hai tệp:
+
+| Tệp | Mở |
+|---|---|
+| **Mở trang khách hàng** | web app mẫu `http://localhost:5173/login` |
+| **Mở trang quản trị** | dashboard `http://localhost:5173/admin/login` |
+
+Hệ thống đang chạy thì chỉ mở trình duyệt (dưới 1 giây). Chưa chạy thì tự khởi động như `start.ps1` (1–3 phút, tự bật Docker và tự xử
+lý lỗi socket cũ của Docker), rồi mở trang. Có lỗi thì cửa sổ giữ lại thông báo, nhấn Enter để đóng. Mã: `demo\open.ps1`.
+
+## 1b. Ba lệnh
 
 Chạy từ PowerShell ở thư mục gốc dự án:
 

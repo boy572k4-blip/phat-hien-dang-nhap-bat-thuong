@@ -36,6 +36,7 @@ DEMO_USERS = 25
 DEMO_PASSWORD = "Demo@12345"
 DEMO_ADMIN = ("admin_demo", "Admin@Demo2026")
 HISTORY_DAYS = 60
+MAX_HISTORY_AGE_DAYS = 30  # `ensure` dựng lại khi lịch sử cũ hơn mức này; `check` báo ✗ cùng ngưỡng
 PORTS = {"backend": 8000, "frontend": 5173}
 
 
@@ -157,10 +158,10 @@ def _port_free(port: int) -> bool:
 def check(expect_running: bool = False) -> bool:
     """In ✓/✗ cho từng điều kiện của buổi demo kèm cách sửa; trả True nếu không có mục ✗."""
     _apply_demo_env()
-    results: list[tuple[bool, str, str]] = []
+    results: list[tuple[bool, str, str, bool]] = []
 
-    def item(ok: bool, label: str, fix: str = "") -> None:
-        results.append((ok, label, fix))
+    def item(ok: bool, label: str, fix: str = "", warn_only: bool = False) -> None:
+        results.append((ok, label, fix, warn_only))
 
     from sqlalchemy import create_engine, text
 
@@ -173,10 +174,11 @@ def check(expect_running: bool = False) -> bool:
             latest = conn.execute(text("SELECT max(created_at) FROM login_events WHERE is_synthetic")).scalar()
         engine.dispose()
         item(users == DEMO_USERS and admins == 1, f"DB {DEMO_DB}: {users} tài khoản demo, tài khoản quản trị {DEMO_ADMIN[0]}", "chạy demo/reset.ps1")
-        item(alerts == 0 or expect_running, f"DB {DEMO_DB}: {alerts} cảnh báo (sạch = 0)", "chạy demo/reset.ps1 để demo từ đầu")
+        item(alerts == 0 or expect_running, f"DB {DEMO_DB}: {alerts} cảnh báo còn từ lần demo trước", "muốn demo từ đầu: demo/reset.ps1",
+             warn_only=True)  # chỉ nhắc — sau mỗi lần demo luôn còn cảnh báo, không chặn khởi động
         if latest is not None:
             age = (datetime.now(timezone.utc) - latest).days
-            item(age <= 30, f"lịch sử đăng nhập kết thúc {age} ngày trước", "chạy demo/reset.ps1 (lịch sử cũ làm mọi lần đăng nhập demo bị coi là ngủ đông)")
+            item(age <= MAX_HISTORY_AGE_DAYS, f"lịch sử đăng nhập kết thúc {age} ngày trước", "chạy demo/reset.ps1 (lịch sử cũ làm mọi lần đăng nhập demo bị coi là ngủ đông)")
     except Exception as exc:  # noqa: BLE001 — công cụ kiểm tra: báo lỗi, không sập
         item(False, f"kết nối DB {DEMO_DB}: {type(exc).__name__}", "bật Docker (docker compose up -d) rồi chạy demo/reset.ps1")
 
@@ -223,15 +225,16 @@ def check(expect_running: bool = False) -> bool:
         item(free != expect_running, f"cổng {port} ({name}) {'đang chạy' if not free else 'trống'}",
              "đóng chương trình đang dùng cổng (một backend/frontend khác?) hoặc chạy demo/stop.ps1" if expect_running is False else "chạy demo/start.ps1")
 
-    for ok, label, fix in results:
-        print(f"  {'✓' if ok else '✗'} {label}" + ("" if ok else f"  →  {fix}"))
-    bad = sum(not ok for ok, _, _ in results)
+    for ok, label, fix, warn_only in results:
+        print(f"  {'✓' if ok else ('⚠' if warn_only else '✗')} {label}" + ("" if ok else f"  →  {fix}"))
+    bad = sum(not ok and not warn_only for ok, _, _, warn_only in results)
     print(f"{'Sẵn sàng demo.' if bad == 0 else f'{bad} mục cần xử lý.'}", flush=True)
     return bad == 0
 
 
 def ensure() -> None:
-    """Dựng DB demo nếu chưa có hoặc thiếu tài khoản demo; có rồi thì giữ nguyên (muốn làm sạch: `reset`)."""
+    """Dựng DB demo nếu chưa có, thiếu tài khoản demo, hoặc lịch sử đã cũ hơn `MAX_HISTORY_AGE_DAYS` (lịch sử "già" thì mọi lần đăng nhập
+    demo đều bị coi là lạ/ngủ đông); còn tốt thì giữ nguyên (muốn làm sạch: `reset`)."""
     _apply_demo_env()
     from sqlalchemy import create_engine, text
 
@@ -239,13 +242,17 @@ def ensure() -> None:
     try:
         with engine.connect() as conn:
             ready = conn.execute(text("SELECT count(*) FROM users WHERE username LIKE 'user0%'")).scalar() == DEMO_USERS
+            latest = conn.execute(text("SELECT max(created_at) FROM login_events WHERE is_synthetic")).scalar()
     except Exception:  # noqa: BLE001 — DB chưa tồn tại / chưa có bảng
-        ready = False
+        ready, latest = False, None
     finally:
         engine.dispose()
-    if ready:
+    age = None if latest is None else (datetime.now(timezone.utc) - latest).days
+    if ready and age is not None and age <= MAX_HISTORY_AGE_DAYS:
         print(f"DB demo {DEMO_DB} đã có — giữ nguyên (làm sạch: demo/reset.ps1).", flush=True)
     else:
+        if ready:
+            print(f"Lịch sử demo đã cũ {age} ngày — dựng lại cho mốc thời gian hôm nay.", flush=True)
         reset()
 
 
