@@ -17,15 +17,10 @@ function buildParams(filters) {
   return params;
 }
 
-// Khu vực danh sách cảnh báo (nhiệm vụ 4.3) — nối GET /alerts thật, cập
-// nhật tức thời khi có cảnh báo mới qua WebSocket (nhiệm vụ 5.3).
-// MR15 "vòng phản hồi": nút "Đúng"/"Báo nhầm" gọi POST /alerts/{id}/feedback — chỉ GHI NHẬN phản hồi (Alert.status +
-// nhật ký kiểm toán); ngưỡng thích nghi được tính lại ĐỊNH KỲ bởi backend/scripts/retrain_from_feedback.py, không
-// phải ngay khi bấm.
-// MR17 "Dashboard v2" — bộ lọc mở rộng (họ tấn công, rule, chiến dịch, phản hồi): có bộ lọc thì TẠM NGỪNG tự chèn
-// alert mới qua WebSocket (latestAlert) — alert mới chưa chắc khớp bộ lọc đang xem, chèn bừa sẽ gây hiểu nhầm.
-// MR23: một cảnh báo = một sự cố. Lần thử mới của một sự cố đang mở gửi lại CÙNG `id` — thay hàng cũ và đưa lên đầu,
-// không chèn thêm hàng trùng. Mỗi cảnh báo liệt kê đủ bằng chứng của cả sự cố (`explanation.contributions`).
+// Danh sách cảnh báo (GET /alerts), cập nhật qua WebSocket.
+// - Nút "Đúng"/"Báo nhầm" chỉ ghi phản hồi; ngưỡng riêng của tài khoản được backend tính lại định kỳ.
+// - Đang lọc thì không tự chèn cảnh báo mới vì chưa chắc nó khớp bộ lọc.
+// - Cảnh báo của cùng một sự cố có cùng id: thay dòng cũ và đưa lên đầu.
 export default function AlertListPanel({ latestAlert }) {
   const [alerts, setAlerts] = useState(null);
   const [error, setError] = useState(null);
@@ -127,7 +122,7 @@ export default function AlertListPanel({ latestAlert }) {
                     <ul>
                       {evidence.map((c) => (
                         <li key={c.source}>
-                          {c.label} — {Math.round(c.weight * 100)}% <span className="alert-list__evidence-group">({evidenceGroupLabel(c.group)})</span>
+                          {c.label}: {Math.round(c.weight * 100)}% <span className="alert-list__evidence-group">({evidenceGroupLabel(c.group)})</span>
                         </li>
                       ))}
                     </ul>
@@ -137,10 +132,10 @@ export default function AlertListPanel({ latestAlert }) {
                   {alert.status === "open" ? (
                     <>
                       <button type="button" disabled={submittingId === alert.id} onClick={() => submitFeedback(alert.id, true)}>
-                        👍 Đúng
+                        Đúng
                       </button>
                       <button type="button" disabled={submittingId === alert.id} onClick={() => submitFeedback(alert.id, false)}>
-                        👎 Báo nhầm
+                        Báo nhầm
                       </button>
                     </>
                   ) : (

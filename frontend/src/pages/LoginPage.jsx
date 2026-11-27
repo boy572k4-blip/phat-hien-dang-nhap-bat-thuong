@@ -3,17 +3,10 @@ import { useState } from "react";
 import { apiClient } from "../services/api";
 import "./AuthForm.css";
 
-// Form đăng nhập web app mẫu (nhiệm vụ 2.2). Gọi thật POST /login, xử lý
-// cả 2 trường hợp thành công/thất bại theo docs/api-contract.md. Đây là
-// "mục tiêu" bị giám sát — không có trang nào phía sau để điều hướng tới
-// (khác /admin/login dẫn vào /dashboard), nên chỉ hiển thị trạng thái ngay
-// tại chỗ thay vì chuyển trang.
-//
-// MR16 "phản ứng tự động (mô phỏng)": rủi ro trung bình -> POST /login trả
-// step_up_required=true (vẫn HTTP 200 — mật khẩu ĐÃ đúng, chỉ chưa đủ) thay
-// vì đăng nhập xong ngay -> chuyển sang bước nhập OTP. Rủi ro cao/nguồn đã bị
-// khoá -> POST /login trả HTTP 423, xử lý qua nhánh lỗi sẵn có bên dưới (message
-// từ backend đã đủ rõ, không cần phân nhánh riêng).
+// Form đăng nhập của web app mẫu (POST /login). Web app mẫu không có trang nào phía sau,
+// nên kết quả hiện ngay trên form.
+// step_up_required=true: mật khẩu đúng nhưng phải nhập thêm OTP.
+// HTTP 423: tài khoản hoặc IP đang bị khoá, hiện thông báo của backend.
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +14,7 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
 
-  // Bước OTP giả lập — chỉ có giá trị khi step_up_required=true.
+  // Bước nhập OTP (chỉ dùng khi step_up_required=true).
   const [challenge, setChallenge] = useState(null); // { id, demoCode }
   const [otpCode, setOtpCode] = useState("");
   const [otpError, setOtpError] = useState(null);
@@ -50,7 +43,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       if (err.response) {
-        // Bao gồm cả trường hợp bị khoá tạm (HTTP 423, MR16) — message từ backend đã đủ rõ để hiện thẳng.
+        // Gồm cả trường hợp bị khoá (HTTP 423).
         setError(err.response.data?.message || "Đăng nhập thất bại.");
       } else {
         setError("Không kết nối được tới máy chủ. Kiểm tra backend đã chạy chưa.");
@@ -89,7 +82,7 @@ export default function LoginPage() {
         {challenge ? (
           <form onSubmit={handleVerifyOtp}>
             <p className="auth-otp-banner">
-              ⚠️ <strong>OTP giả lập (demo)</strong> — hệ thống thật sẽ gửi mã qua SMS/email, không bao giờ hiện trực
+              <strong>OTP giả lập (demo):</strong> hệ thống thật sẽ gửi mã qua SMS/email, không bao giờ hiện trực
               tiếp như thế này. Mã demo: <strong>{challenge.demoCode}</strong>
             </p>
             <div className="auth-field">
@@ -151,7 +144,7 @@ export default function LoginPage() {
                 {error}
               </p>
             )}
-            {success && <p className="auth-success">✅ Đăng nhập thành công.</p>}
+            {success && <p className="auth-success">Đăng nhập thành công.</p>}
 
             <button type="submit" disabled={loading}>
               {loading ? "Đang đăng nhập..." : "Đăng nhập"}
@@ -159,7 +152,7 @@ export default function LoginPage() {
           </form>
         )}
 
-        <p className="auth-hint">Web app mẫu — mục tiêu được giám sát, không phải trang quản trị.</p>
+        <p className="auth-hint">Web app mẫu, là hệ thống được giám sát (không phải trang quản trị).</p>
       </div>
     </main>
   );

@@ -9,14 +9,13 @@ const PAGE_SIZE = 15;
 
 const EMPTY_FILTERS = { username: "", success: "", action: "", is_synthetic: "" };
 
-// MR23: tô màu dòng theo HÀNH ĐỘNG đã quyết định cho lần thử (đã gồm ngưỡng riêng của tài khoản và hành động tối thiểu
-// của luật), không theo ngưỡng điểm cứng 40/70 của Tuần 4.
+// Tô màu dòng theo hành động đã quyết định cho lần thử.
 function rowClassName(action) {
   const level = actionLevel(action);
   return level ? `risk-row--${level}` : "";
 }
 
-// Chuyển filter UI (chuỗi rỗng = "tất cả") thành query param gửi backend.
+// Bộ lọc trên giao diện -> query param (chuỗi rỗng = tất cả).
 function buildParams(page, filters) {
   const params = { page, page_size: PAGE_SIZE };
   if (filters.username.trim()) params.username = filters.username.trim();
@@ -26,11 +25,8 @@ function buildParams(page, filters) {
   return params;
 }
 
-// Khu vực bảng log đăng nhập (nhiệm vụ 4.3) — nối GET /login-events thật,
-// có phân trang + BỘ LỌC (nâng cấp sau Tuần 7: log lên tới hàng nghìn dòng,
-// cần lọc theo username/kết quả/hành động/dữ liệu thật-hay-giả-lập).
-// `refreshKey` tăng lên mỗi khi có cảnh báo mới qua WebSocket (nhiệm vụ
-// 5.3) để bảng tự làm mới mà không cần reload trang.
+// Bảng log đăng nhập (GET /login-events) có phân trang và bộ lọc.
+// `refreshKey` tăng khi có cảnh báo mới để bảng tự tải lại.
 export default function LogTablePanel({ refreshKey = 0 }) {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -39,7 +35,7 @@ export default function LogTablePanel({ refreshKey = 0 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Debounce ô tìm username 350ms — tránh gọi API dồn dập mỗi ký tự gõ.
+  // Chờ 350ms sau lần gõ cuối mới tìm.
   useEffect(() => {
     const timer = setTimeout(() => {
       setFilters((prev) => (prev.username === usernameInput ? prev : { ...prev, username: usernameInput }));
@@ -50,10 +46,7 @@ export default function LogTablePanel({ refreshKey = 0 }) {
 
   useEffect(() => {
     let cancelled = false;
-    // Chỉ hiện spinner toàn khung khi CHƯA có dữ liệu gì (lần đầu). Khi
-    // refetch ngầm do có alert mới (refreshKey đổi) hoặc đổi bộ lọc, giữ
-    // nguyên bảng cũ trên màn hình cho tới khi có dữ liệu mới — tránh giật
-    // hình lúc demo.
+    // Chỉ hiện spinner ở lần tải đầu; các lần sau giữ bảng cũ cho tới khi có dữ liệu mới.
     if (data === null) setLoading(true);
     setError(null);
 
@@ -148,7 +141,7 @@ export default function LogTablePanel({ refreshKey = 0 }) {
                   <th>Thời gian</th>
                   <th>Username</th>
                   <th>Kết quả</th>
-                  <th title="Điểm rủi ro 0-100 của hybrid risk engine — một điểm duy nhất cho mỗi lần thử">Điểm</th>
+                  <th title="Điểm rủi ro 0-100 của lần thử">Điểm</th>
                   <th>Hành động</th>
                   <th>Vị trí</th>
                 </tr>
@@ -158,7 +151,7 @@ export default function LogTablePanel({ refreshKey = 0 }) {
                   <tr key={event.id} className={rowClassName(event.hybrid_action)}>
                     <td>{new Date(event.created_at).toLocaleString("vi-VN")}</td>
                     <td>{event.user_id ? <Link to={`/dashboard/users/${event.user_id}`}>{event.attempted_username}</Link> : event.attempted_username}</td>
-                    <td>{event.success ? "✅" : "❌"}</td>
+                    <td className={event.success ? "result-ok" : "result-fail"}>{event.success ? "Thành công" : "Thất bại"}</td>
                     <td>{event.hybrid_risk_score ?? "-"}</td>
                     <td>{actionLabel(event.hybrid_action)}</td>
                     <td>{event.city ? `${event.city}, ${event.country}` : "-"}</td>

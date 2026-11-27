@@ -38,7 +38,7 @@
   line-height: 1.15;
   color: var(--text-h);
   font-variant-numeric: tabular-nums;
-  align-self: flex-start; /* phóng to quanh chính con số, không quanh cả bề ngang thẻ */
+  align-self: flex-start;
   transform-origin: left center;
   animation: overview-pop 0.6s ease-out;
 }

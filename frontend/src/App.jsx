@@ -11,9 +11,7 @@ import RulesPage from "./pages/RulesPage";
 import UserProfilePage from "./pages/UserProfilePage";
 import { clearAdminToken, getAdminToken } from "./services/auth";
 
-// Route quản trị (nhiệm vụ 5.1) — chưa có token thì đá về /admin/login.
-// Không xác thực chữ ký JWT phía client (không cần thiết — backend luôn
-// kiểm tra lại), chỉ chặn UI khi rõ ràng chưa đăng nhập.
+// Chưa có token thì chuyển về trang đăng nhập quản trị. Chữ ký JWT do backend kiểm tra.
 function RequireAdmin({ children }) {
   const token = getAdminToken();
   if (!token) {
@@ -26,10 +24,7 @@ function navLinkClass({ isActive }) {
   return isActive ? "active" : undefined;
 }
 
-// Web app mẫu (nhiệm vụ 2.2) là MỤC TIÊU bị giám sát — người dùng cuối thật sự sẽ gặp trang này, không phải nhân
-// viên quản trị. Header riêng, tối giản, KHÔNG lẫn với nav quản trị (Dashboard/Luật/Mô hình...) — giống một site
-// thật: trang đăng nhập khách hàng không bao giờ trưng bảng điều hướng của công cụ giám sát nội bộ ra ngoài, chỉ có
-// một lối nhỏ, kín đáo để nhân viên vào khu vực quản trị.
+// Header của web app mẫu (trang khách hàng), tách riêng khỏi menu quản trị.
 function SiteHeader() {
   return (
     <header className="site-header">
@@ -61,11 +56,11 @@ function LogoutButton() {
 function AdminNav() {
   return (
     <nav className="app-nav">
-      <span className="app-nav__brand">🛡️ Anomaly Login Detection</span>
+      <span className="app-nav__brand">Anomaly Login Detection</span>
       <NavLink to="/admin/login" className={navLinkClass}>
         Đăng nhập quản trị
       </NavLink>
-      <NavLink to="/dashboard" className={navLinkClass}>
+      <NavLink to="/dashboard" end className={navLinkClass}>
         Dashboard
       </NavLink>
       <NavLink to="/dashboard/campaigns" className={navLinkClass}>

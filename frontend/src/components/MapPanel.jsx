@@ -8,8 +8,7 @@ import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap 
 import { apiClient } from "../services/api";
 import { ACTION_COLORS, ACTION_LABELS, actionColor, actionLabel, NO_SCORE_COLOR, travelLine } from "../services/risk";
 
-// Fix icon marker mặc định của Leaflet bị vỡ khi bundler (Vite) không tự
-// resolve đúng đường dẫn ảnh — lỗi rất phổ biến với react-leaflet.
+// Leaflet không tự tìm được ảnh marker khi build bằng Vite, khai báo lại đường dẫn.
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
@@ -17,9 +16,8 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-// Đổi khung nhìn khi `fitKey` đổi (có đường bay mới, hoặc số vị trí khác đi) — không đổi ở mỗi lần làm mới dữ liệu,
-// để quản trị viên đang kéo/zoom bản đồ không bị giật về. Không có khung nhìn tự động, điểm ở xa (Mỹ/Úc) bị cắt mất
-// khiến trông như bản đồ không vẽ gì (gặp thật khi test impossible_travel ở Tuần 6).
+// Căn lại khung nhìn khi `fitKey` đổi (có đường bay mới hoặc số điểm thay đổi),
+// không căn lại ở mỗi lần làm mới để không làm giật bản đồ khi đang kéo/zoom.
 function FitView({ positions, fitKey }) {
   const map = useMap();
 
@@ -27,14 +25,14 @@ function FitView({ positions, fitKey }) {
     if (!positions.length) return;
     if (positions.length === 1) map.setView(positions[0], 6);
     else map.fitBounds(positions, { padding: [30, 30], maxZoom: 6 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ theo fitKey, xem chú thích trên
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, map]);
 
   return null;
 }
 
-// Bản đồ: mỗi lần thử có toạ độ (tra GeoIP) là một chấm tô màu theo hành động; giữ đường đỏ của lần di chuyển bất khả
-// thi gần nhất — hai đầu đọc từ bằng chứng ĐÃ LƯU của cảnh báo (MR23), cả khi nhận qua WebSocket lẫn khi tải lại trang.
+// Bản đồ: mỗi lần thử có toạ độ là một chấm, màu theo hành động.
+// Đường đỏ là lần di chuyển bất khả thi gần nhất, lấy từ bằng chứng của cảnh báo.
 export default function MapPanel({ latestAlert, points, windowLabel }) {
   const [line, setLine] = useState(null);
 
@@ -81,7 +79,7 @@ export default function MapPanel({ latestAlert, points, windowLabel }) {
               pathOptions={{ color: "#ffffff", weight: 1, fillColor: actionColor(p.action), fillOpacity: 0.85 }}
             >
               <Popup>
-                <strong>{p.username}</strong> — {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
+                <strong>{p.username}</strong>, {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
                 <br />
                 {[p.city, p.country].filter(Boolean).join(", ") || "không rõ vị trí"} · {p.ip_address}
                 <br />
@@ -123,7 +121,7 @@ export default function MapPanel({ latestAlert, points, windowLabel }) {
         {points && located.length === 0 && !line && (
           <p className="map-panel__empty">
             Chưa có lần đăng nhập nào có vị trí trong {windowLabel} qua. IP nội bộ (127.0.0.1, 192.168.x.x) không tra được vị
-            trí — đăng nhập từ IP công khai (4G, VPN, Tor) sẽ hiện chấm ở đây.
+            trí, chỉ đăng nhập từ IP công khai (4G, VPN, Tor) mới hiện chấm ở đây.
           </p>
         )}
       </div>

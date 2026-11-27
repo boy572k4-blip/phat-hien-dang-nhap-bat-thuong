@@ -2,8 +2,7 @@ import "./OverviewCards.css";
 
 import { ACTION_COLORS } from "../services/risk";
 
-// Hàng thẻ số phía trên dashboard (GET /dashboard/overview): đọc được ngay hệ thống vừa làm gì trong khoảng thời gian
-// đang chọn. Mỗi lần con số đổi, thẻ nháy nhẹ (`key` đổi theo giá trị nên phần tử được dựng lại và chạy lại animation).
+// Hàng thẻ số đầu dashboard. `key` gắn theo giá trị để con số nháy lại mỗi khi thay đổi.
 function Card({ label, value, note, color }) {
   return (
     <div className="overview-card" style={color ? { borderTopColor: color } : undefined}>

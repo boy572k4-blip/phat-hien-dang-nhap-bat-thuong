@@ -2,10 +2,7 @@ import { CartesianGrid, Cell, ReferenceArea, ResponsiveContainer, Scatter, Scatt
 
 import { ACTION_COLORS, ACTION_LABELS, actionLabel } from "../services/risk";
 
-// Biểu đồ điểm rủi ro: MỖI LẦN THỬ LÀ MỘT CHẤM, tô màu theo hành động hệ thống đã quyết định, nền tô 3 vùng ngưỡng
-// (cảnh báo / xác thực thêm / khoá). Trước đây biểu đồ nối điểm của 100 lần thử gần nhất của mọi tài khoản thành một
-// đường liền — đường đó không mang nghĩa gì và trục thời gian không đều. Dữ liệu từ GET /dashboard/overview (dùng chung
-// cửa sổ thời gian với thẻ số và bản đồ).
+// Biểu đồ điểm rủi ro: mỗi lần thử là một chấm, màu theo hành động, nền là 3 vùng ngưỡng.
 const BAND_AREAS = [
   { from: "alert_at", to: "step_up_at", label: "cảnh báo", color: ACTION_COLORS.alert },
   { from: "step_up_at", to: "lock_at", label: "xác thực thêm", color: ACTION_COLORS.step_up },
@@ -24,7 +21,7 @@ function PointTooltip({ active, payload }) {
   const p = payload[0].payload;
   return (
     <div className="risk-chart__tooltip">
-      <strong>{p.username}</strong> — {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
+      <strong>{p.username}</strong>, {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
       <br />
       Điểm <strong>{p.score}</strong> → <span style={{ color: ACTION_COLORS[p.action] }}>{actionLabel(p.action)}</span>
       <br />
@@ -41,12 +38,11 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
   const scored = overview
     ? overview.points.filter((p) => p.score !== null && p.action !== null).map((p) => ({ ...p, t: Date.parse(p.created_at) }))
     : [];
-  // MỘT loạt chấm, tô màu từng chấm: với nhiều loạt (mỗi hành động một loạt), chú thích của Recharts lấy nhầm chấm của
-  // loạt khác cùng chỉ số (rê vào chấm đỏ lại hiện một lần thử "cảnh báo").
+  // Dùng một Scatter và tô màu từng chấm: chia nhiều Scatter thì tooltip của Recharts hiện nhầm chấm.
   const counts = Object.keys(ACTION_LABELS).map((action) => ({ action, n: scored.filter((p) => p.action === action).length }));
   const bands = overview?.action_bands;
   const domain = overview ? [Date.parse(overview.since), Date.parse(overview.now)] : [0, 1];
-  // Mốc chia đều cả khoảng thời gian — để Recharts tự chọn thì nó lấy mốc theo dữ liệu (một cụm chấm = một nhãn).
+  // Chia trục thời gian thành 6 khoảng đều nhau.
   const ticks = Array.from({ length: 7 }, (_, i) => domain[0] + ((domain[1] - domain[0]) * i) / 6);
 
   return (

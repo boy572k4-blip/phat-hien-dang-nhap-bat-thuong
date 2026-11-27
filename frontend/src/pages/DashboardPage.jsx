@@ -15,7 +15,7 @@ import { alertTitle } from "../services/risk";
 import { useAlertsSocket } from "../services/useAlertsSocket";
 
 const TOAST_DURATION_MS = 6000;
-// WebSocket chỉ đẩy CẢNH BÁO; lần thử "cho qua" không có cảnh báo nên thẻ số / biểu đồ / bản đồ tự làm mới định kỳ.
+// WebSocket chỉ đẩy cảnh báo, nên số liệu tổng quan được tải lại định kỳ.
 const OVERVIEW_POLL_MS = 5000;
 const WINDOWS = [
   { minutes: 15, label: "15 phút" },
@@ -24,10 +24,8 @@ const WINDOWS = [
   { minutes: 10080, label: "7 ngày" },
 ];
 
-// Dashboard admin — hàng thẻ số + 4 khu vực (nhiệm vụ 3.4), nối dữ liệu thật (nhiệm vụ 4.3) và cập nhật real-time qua
-// WebSocket (nhiệm vụ 5.3): khi có cảnh báo mới, bảng log/biểu đồ tự làm mới + hiện popup, bản đồ vẽ đường bay nếu sự
-// cố có bằng chứng di chuyển bất khả thi. Thẻ số, biểu đồ và bản đồ đọc CHUNG một lần gọi GET /dashboard/overview
-// (cùng khoảng thời gian đang chọn) nên ba khu vực luôn khớp nhau.
+// Dashboard quản trị. Thẻ số, biểu đồ và bản đồ dùng chung dữ liệu GET /dashboard/overview
+// theo khoảng thời gian đang chọn; khi có cảnh báo mới thì log và danh sách cảnh báo tự cập nhật.
 export default function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [latestAlert, setLatestAlert] = useState(null);
@@ -74,14 +72,14 @@ export default function DashboardPage() {
   const windowLabel = WINDOWS.find((w) => w.minutes === windowMinutes)?.label ?? `${windowMinutes} phút`;
 
   function changeWindow(minutes) {
-    setOverview(null); // không vẽ số của khoảng cũ dưới nhãn khoảng mới
+    setOverview(null);
     setWindowMinutes(minutes);
   }
 
   return (
     <main>
       <div className="dashboard-page__header">
-        <h1>📊 Dashboard giám sát</h1>
+        <h1>Dashboard giám sát</h1>
         <div className="dashboard-page__controls">
           <label className="dashboard-page__window">
             Khoảng thời gian
@@ -102,7 +100,7 @@ export default function DashboardPage() {
 
       {toast && (
         <div className="alert-toast" role="alert">
-          🚨 <strong>{alertTitle(toast)}</strong> — {toast.message}
+          <strong>{alertTitle(toast)}</strong>: {toast.message}
         </div>
       )}
 

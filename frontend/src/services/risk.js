@@ -1,6 +1,4 @@
-// MR23 — một điểm rủi ro và một hành động cho mỗi lần thử, một cảnh báo cho mỗi sự cố. Các tiện ích dùng chung để mọi
-// khu vực của dashboard đọc dữ liệu mới theo cùng một cách (không còn `alert_type`, `risk_score`/`ml_anomaly_score` của
-// lần thử).
+// Hàm dùng chung cho dashboard: nhãn và màu của hành động, tiêu đề cảnh báo, đường bay trên bản đồ.
 
 export const ACTION_LABELS = {
   allow: "Cho qua",
@@ -9,14 +7,14 @@ export const ACTION_LABELS = {
   lock: "Khoá",
 };
 
-// Màu của từng hành động, dùng chung cho thẻ số, chấm trên biểu đồ và chấm trên bản đồ.
+// Màu của từng hành động (thẻ số, biểu đồ, bản đồ).
 export const ACTION_COLORS = {
   allow: "#16a34a",
   alert: "#ca8a04",
   step_up: "#ea580c",
   lock: "#dc2626",
 };
-export const NO_SCORE_COLOR = "#94a3b8"; // lần thử không có điểm (lịch sử nạp sẵn)
+export const NO_SCORE_COLOR = "#94a3b8"; // lần thử không có điểm
 
 export function actionColor(action) {
   return ACTION_COLORS[action] ?? NO_SCORE_COLOR;
@@ -26,7 +24,7 @@ export function actionLabel(action) {
   return ACTION_LABELS[action] ?? "-";
 }
 
-// Mức màu dùng lại lớp CSS có sẵn từ Tuần 4: allow -> thấp, alert -> trung bình, step_up/lock -> cao.
+// Mức màu của dòng log: allow -> thấp, alert -> trung bình, step_up/lock -> cao.
 export function actionLevel(action) {
   if (action === "step_up" || action === "lock") return "high";
   if (action === "alert") return "medium";
@@ -34,18 +32,17 @@ export function actionLevel(action) {
   return null;
 }
 
-// Hành động nặng nhất của sự cố; cảnh báo cũ hơn MR23 không có thông tin này.
+// Hành động nặng nhất của sự cố (cảnh báo cũ có thể không có).
 export function incidentAction(alert) {
   return alert?.explanation?.action ?? null;
 }
 
-// Tiêu đề ngắn của cảnh báo: họ tấn công gợi ý; cảnh báo cũ hơn MR23 dùng loại gốc đã lưu khi gộp loại cảnh báo.
+// Tiêu đề ngắn của cảnh báo: họ tấn công gợi ý, nếu không có thì dùng loại cảnh báo cũ.
 export function alertTitle(alert) {
   return alert?.attack_family ?? alert?.explanation?.legacy_alert_type ?? "Cảnh báo";
 }
 
-// Đường bay của luật di chuyển bất khả thi: hai đầu nằm trong bằng chứng ĐÃ LƯU của cảnh báo, nên vẽ lại được cả sau khi
-// tải lại trang (trước MR23 chỉ có trong payload WebSocket).
+// Hai đầu đường bay của luật di chuyển bất khả thi, lấy từ bằng chứng của cảnh báo.
 export function travelLine(alert) {
   const travel = alert?.explanation?.evidence?.impossible_travel;
   if (!travel) return null;

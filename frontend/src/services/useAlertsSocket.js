@@ -5,9 +5,8 @@ import { getAdminToken } from "./auth";
 const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || "ws://localhost:8000";
 const RECONNECT_DELAY_MS = 3000;
 
-// WebSocket client cho /ws/alerts (nhiệm vụ 5.3) — tự reconnect khi mất
-// kết nối mạng, xác thực bằng JWT admin qua subprotocol "bearer" (MR32: không
-// đặt token trong URL — máy chủ ghi URL vào access log).
+// Kết nối WebSocket /ws/alerts, tự kết nối lại khi mất mạng.
+// Token gửi qua subprotocol "bearer" thay vì đặt trong URL (URL bị ghi vào access log).
 export function useAlertsSocket(onAlert) {
   const [connected, setConnected] = useState(false);
   const onAlertRef = useRef(onAlert);

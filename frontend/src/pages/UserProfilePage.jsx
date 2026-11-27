@@ -5,9 +5,8 @@ import { apiClient } from "../services/api";
 import { actionLabel, alertTitle, incidentAction } from "../services/risk";
 import "./UserProfilePage.css";
 
-// MR17 "Dashboard v2" — checklist "hồ sơ rủi ro theo user (timeline, alert, thiết bị/quốc gia quen)". Gộp dữ liệu đã
-// có sẵn rải rác (login_events, alerts, known_devices, known_locations, user_risk_profiles) thành MỘT trang xem nhanh
-// cho admin — GET /users/{id}/profile (không phân trang, giới hạn cứng số dòng gần nhất, xem docstring router).
+// Hồ sơ rủi ro của một tài khoản (GET /users/{id}/profile): ngưỡng riêng, thiết bị và quốc gia quen,
+// cảnh báo và lịch sử đăng nhập gần đây.
 export default function UserProfilePage() {
   const { userId } = useParams();
   const [profile, setProfile] = useState(null);
@@ -36,20 +35,20 @@ export default function UserProfilePage() {
 
   return (
     <main className="user-profile-page">
-      <h1>👤 {profile.username}</h1>
+      <h1>{profile.username}</h1>
       <p className="user-profile-page__hint">
-        Tài khoản từ {new Date(profile.created_at).toLocaleDateString("vi-VN")} — mức độ quan trọng {profile.importance}
+        Tài khoản từ {new Date(profile.created_at).toLocaleDateString("vi-VN")}, mức độ quan trọng {profile.importance}
       </p>
 
       <section className="user-profile-panel">
         <h2>Ngưỡng rủi ro</h2>
         {profile.risk_profile ? (
           <p>
-            Nới lỏng <strong>+{profile.risk_profile.threshold_delta}</strong> điểm so với ngưỡng nhóm — từ {profile.risk_profile.feedback_count} phản hồi
+            Nới lỏng <strong>+{profile.risk_profile.threshold_delta}</strong> điểm so với ngưỡng nhóm, từ {profile.risk_profile.feedback_count} phản hồi
             (trong đó {profile.risk_profile.false_positive_count} báo nhầm).
           </p>
         ) : (
-          <p className="user-profile-page__muted">Chưa đủ phản hồi — đang dùng ngưỡng NHÓM (mặc định toàn hệ thống).</p>
+          <p className="user-profile-page__muted">Chưa đủ phản hồi, đang dùng ngưỡng chung của hệ thống.</p>
         )}
       </section>
 
@@ -64,7 +63,7 @@ export default function UserProfilePage() {
                 <li key={d.device_fingerprint}>
                   <span className="user-profile-list__title">{d.user_agent ?? d.device_fingerprint}</span>
                   <span className="user-profile-list__meta">
-                    Thấy lần đầu {new Date(d.first_seen_at).toLocaleDateString("vi-VN")} — gần nhất {new Date(d.last_seen_at).toLocaleDateString("vi-VN")}
+                    Thấy lần đầu {new Date(d.first_seen_at).toLocaleDateString("vi-VN")}, gần nhất {new Date(d.last_seen_at).toLocaleDateString("vi-VN")}
                   </span>
                 </li>
               ))}
@@ -82,7 +81,7 @@ export default function UserProfilePage() {
                 <li key={`${l.country}-${l.city}`}>
                   <span className="user-profile-list__title">{l.city ? `${l.city}, ${l.country}` : l.country ?? "Không rõ"}</span>
                   <span className="user-profile-list__meta">
-                    Thấy lần đầu {new Date(l.first_seen_at).toLocaleDateString("vi-VN")} — gần nhất {new Date(l.last_seen_at).toLocaleDateString("vi-VN")}
+                    Thấy lần đầu {new Date(l.first_seen_at).toLocaleDateString("vi-VN")}, gần nhất {new Date(l.last_seen_at).toLocaleDateString("vi-VN")}
                   </span>
                 </li>
               ))}
@@ -129,7 +128,7 @@ export default function UserProfilePage() {
               {profile.timeline.map((e) => (
                 <tr key={e.id}>
                   <td>{new Date(e.created_at).toLocaleString("vi-VN")}</td>
-                  <td>{e.success ? "✅" : "❌"}</td>
+                  <td className={e.success ? "result-ok" : "result-fail"}>{e.success ? "Thành công" : "Thất bại"}</td>
                   <td>{e.hybrid_risk_score ?? "-"}</td>
                   <td>{actionLabel(e.hybrid_action)}</td>
                   <td>{e.city ? `${e.city}, ${e.country}` : e.country ?? "-"}</td>

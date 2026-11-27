@@ -5,7 +5,7 @@ import CampaignGraphView from "../components/CampaignGraphView";
 import { apiClient } from "../services/api";
 import "./CampaignsPage.css";
 
-// Chi tiết một chiến dịch (MR14): số tài khoản bị nhắm, timeline, trạng thái, đồ thị liên kết user-IP-ASN-thiết bị.
+// Chi tiết một chiến dịch: tài khoản bị nhắm, dòng thời gian, đồ thị liên kết.
 export default function CampaignDetailPage() {
   const { campaignId } = useParams();
   const [campaign, setCampaign] = useState(null);
@@ -51,10 +51,10 @@ export default function CampaignDetailPage() {
   return (
     <main className="campaigns-page">
       <Link to="/dashboard/campaigns">← Danh sách chiến dịch</Link>
-      <h1>🕸️ {campaign.label}</h1>
+      <h1>{campaign.label}</h1>
       <div className="campaign-detail__summary">
         <span>
-          Họ tấn công gợi ý: <strong>{campaign.attack_family ?? "—"}</strong>
+          Họ tấn công gợi ý: <strong>{campaign.attack_family ?? "-"}</strong>
         </span>
         <span>
           Trạng thái: <span className={`campaigns-status campaigns-status--${campaign.status}`}>{campaign.status === "open" ? "Đang mở" : "Đã đóng"}</span>
@@ -74,7 +74,7 @@ export default function CampaignDetailPage() {
             {campaign.timeline.map((item) => (
               <li key={item.alert_id} className={`campaign-timeline__item campaign-timeline__item--${item.severity}`}>
                 <strong>{item.username ?? "(tên đăng nhập không tồn tại)"}</strong>
-                {item.attack_family ? ` · ${item.attack_family}` : ""} — {item.message}
+                {item.attack_family ? ` · ${item.attack_family}` : ""}: {item.message}
                 <br />
                 <small>
                   {new Date(item.created_at).toLocaleString("vi-VN")} · {item.risk_score}đ

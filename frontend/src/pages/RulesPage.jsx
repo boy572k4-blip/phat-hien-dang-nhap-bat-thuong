@@ -3,9 +3,8 @@ import { useEffect, useState } from "react";
 import { apiClient } from "../services/api";
 import "./RulesPage.css";
 
-// MR21: mọi luật đang chạy (Bật hoặc Theo dõi) đều góp bằng chứng có trọng số vào điểm rủi ro; chỉ luật "Bật" mới được
-// ÉP hành động tối thiểu của nó (min_action). Trước MR21 nhãn ghi "Theo dõi (không tạo cảnh báo)" — không đúng với luồng
-// thật, nơi cảnh báo chỉ do điểm hybrid quyết định (docs/untested-behaviors-measured.md).
+// Luật ở chế độ "Bật" hay "Theo dõi" đều góp bằng chứng vào điểm rủi ro;
+// chỉ luật "Bật" mới áp hành động tối thiểu (min_action).
 const MODE_LABELS = { enforce: "Bật", shadow: "Theo dõi (không tự ép hành động)", off: "Tắt" };
 const MIN_ACTION_LABELS = { alert: "cảnh báo", step_up: "xác thực thêm (OTP)", lock: "khoá tạm" };
 
@@ -37,13 +36,12 @@ function paramInput(param, value, onChange) {
   );
 }
 
-// MR17 "Dashboard v2" — checklist "chỉnh ngưỡng và bật/tắt rule từ giao diện admin". Trước MR17, luật SỐNG (POST
-// /login thật) luôn chấm bằng MẶC ĐỊNH của sổ đăng ký — không có đường nào ghi đè. Giờ GET/PUT/DELETE /rules đọc/ghi
-// bảng rule_overrides (DB), áp dụng gần như ngay lập tức (cache 15s ở backend).
+// Cấu hình luật: bật/tắt và chỉnh tham số qua GET/PUT/DELETE /rules.
+// Backend cache 15 giây nên thay đổi có hiệu lực gần như ngay.
 export default function RulesPage() {
   const [rules, setRules] = useState(null);
   const [error, setError] = useState(null);
-  const [drafts, setDrafts] = useState({}); // { [ruleId]: { mode, params: {name: value} } } — chỉnh CHƯA lưu
+  const [drafts, setDrafts] = useState({}); // thay đổi chưa lưu: { [ruleId]: { mode, params } }
   const [savingId, setSavingId] = useState(null);
   const [message, setMessage] = useState(null);
 
@@ -99,9 +97,9 @@ export default function RulesPage() {
 
   return (
     <main className="rules-page">
-      <h1>⚙️ Cấu hình luật</h1>
+      <h1>Cấu hình luật</h1>
       <p className="rules-page__hint">
-        Bật/tắt từng luật và chỉnh tham số áp dụng cho lần đăng nhập TIẾP THEO (không hồi tố log cũ) — thay đổi có hiệu lực trong tối đa 15 giây.
+        Bật/tắt từng luật và chỉnh tham số áp dụng cho lần đăng nhập tiếp theo (không áp dụng lại cho log cũ). Thay đổi có hiệu lực trong tối đa 15 giây.
       </p>
 
       {message && <p className={`rules-page__message rules-page__message--${message.kind}`}>{message.text}</p>}
