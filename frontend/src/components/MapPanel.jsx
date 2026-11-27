@@ -83,7 +83,7 @@ export default function MapPanel({ latestAlert, points, windowLabel }) {
               <Popup>
                 <strong>{p.username}</strong> — {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
                 <br />
-                {p.city ?? "?"}, {p.country ?? "?"} · {p.ip_address}
+                {[p.city, p.country].filter(Boolean).join(", ") || "không rõ vị trí"} · {p.ip_address}
                 <br />
                 {p.score !== null ? `Điểm ${p.score} → ${actionLabel(p.action)}` : "Lịch sử nạp sẵn (không có điểm)"}
                 <br />
