@@ -53,7 +53,7 @@ cd attack-sim
 
 | # | Làm | Chỉ cho hội đồng thấy | Thời gian |
 |---|---|---|---|
-| 1 | Dashboard đã mở, góc phải "Real-time" | Bốn khu: bản đồ, biểu đồ điểm rủi ro (3 vạch ngưỡng 32/58/70), log đăng nhập, cảnh báo | 1' |
+| 1 | Dashboard đã mở, góc phải "Real-time", khoảng thời gian "1 giờ" | Hàng 6 thẻ số (lần thử, cho qua, cảnh báo, bắt OTP, bị khoá, đang khoá — tự nhảy sau mỗi lần thử); biểu đồ **mỗi lần thử một chấm** tô màu theo hành động trên nền 3 vùng ngưỡng 32/58/70 (rê chuột vào chấm xem tài khoản, IP, lý do); bản đồ chấm vị trí (IP nội bộ không có vị trí — chỉ hiện khi đăng nhập từ IP công khai); log đăng nhập; cảnh báo | 1' |
 | 2 | Tab web app: `user020` / `Demo@12345` | Đăng nhập thành công; dòng mới hiện ngay trong log (trình duyệt lạ với tài khoản nên có thể là "Cảnh báo" điểm thấp — vẫn cho qua) | 1' |
 | 3 | Tab web app: `user020` sai mật khẩu 5 lần rồi đúng | Không vào thẳng được — màn hình OTP; nhập sai mã → bị từ chối; nhập mã đúng → vào được. Dashboard: cảnh báo "Dò mật khẩu… 5 lần sai/5 phút" kèm giải thích | 2' |
 | 4 | `demo_all.py`, kịch bản 1–2 | Dò mật khẩu chỉ **cảnh báo** (người quên mật khẩu cũng vậy); dò danh sách tài khoản thì **khoá IP** — panel "Khoá tạm & chặn" có IP | 2' |

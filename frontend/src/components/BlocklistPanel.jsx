@@ -12,8 +12,9 @@ function formatExpiry(expiresAt) {
 }
 
 // MR16 "phản ứng tự động (mô phỏng)" — "admin có nút mở khoá": danh sách khoá tạm/chặn đang hiệu lực (tự động khi
-// hybrid risk engine đề xuất lock, HOẶC thủ công từ MR9) + nút gỡ trước hạn (DELETE /blocklist/{id}).
-export default function BlocklistPanel() {
+// hybrid risk engine đề xuất lock, HOẶC thủ công từ MR9) + nút gỡ trước hạn (DELETE /blocklist/{id}). `externalKey` đổi khi
+// dashboard thấy có cảnh báo mới hoặc số mục đang khoá đổi — danh sách tự tải lại, không phải bấm 🔄.
+export default function BlocklistPanel({ externalKey = "" }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
   const [removingId, setRemovingId] = useState(null);
@@ -24,7 +25,9 @@ export default function BlocklistPanel() {
     apiClient
       .get("/blocklist", { params: { page: 1, page_size: PAGE_SIZE, active_only: true } })
       .then((res) => {
-        if (!cancelled) setEntries(res.data.items);
+        if (cancelled) return;
+        setEntries(res.data.items);
+        setError(null); // lỗi tạm thời (mất mạng, backend đang khởi động) không được dính lại sau lần tải thành công
       })
       .catch(() => {
         if (!cancelled) setError("Không tải được danh sách khoá (cần đăng nhập quản trị).");
@@ -32,7 +35,7 @@ export default function BlocklistPanel() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, externalKey]);
 
   function unlock(entryId) {
     setRemovingId(entryId);

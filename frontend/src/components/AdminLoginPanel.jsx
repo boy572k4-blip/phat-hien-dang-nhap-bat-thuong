@@ -19,7 +19,9 @@ export default function AdminLoginPanel() {
     apiClient
       .get("/admin/login-attempts", { params: { limit: LIMIT } })
       .then((res) => {
-        if (!cancelled) setAttempts(res.data);
+        if (cancelled) return;
+        setAttempts(res.data);
+        setError(null); // lỗi tạm thời không được dính lại sau lần tải thành công
       })
       .catch(() => {
         if (!cancelled) setError("Không tải được nhật ký đăng nhập quản trị.");

@@ -99,6 +99,53 @@ class PaginatedLoginEvents(BaseModel):
     action_bands: ActionBandsOut  # MR23: biểu đồ vẽ đúng ngưỡng đang dùng thay vì 40/70 cố định của Tuần 4
 
 
+class DashboardTotals(BaseModel):
+    """Đếm lần thử trong cửa sổ của GET /dashboard/overview, theo hành động đã quyết định (`hybrid_action`)."""
+
+    attempts: int
+    failed: int
+    allow: int
+    alert: int
+    step_up: int
+    lock: int
+    unscored: int  # không có điểm: lịch sử giả lập nạp sẵn, hoặc khối chấm điểm lỗi
+    rejected_while_blocked: int  # bị từ chối ngay ở cửa (HTTP 423) — không có hàng login_events, đếm từ audit_log
+
+
+class DashboardActiveBlocks(BaseModel):
+    total: int
+    ip: int
+    username: int
+    other: int  # cidr | asn — chỉ quản trị viên thêm tay
+
+
+class DashboardPoint(BaseModel):
+    """Một lần thử: một chấm trên biểu đồ điểm rủi ro và (nếu có toạ độ) trên bản đồ."""
+
+    id: int
+    created_at: datetime
+    username: str
+    ip_address: str
+    success: bool
+    score: int | None
+    action: str | None
+    city: str | None
+    country: str | None
+    latitude: float | None
+    longitude: float | None
+
+
+class DashboardOverview(BaseModel):
+    window_minutes: int
+    since: datetime
+    now: datetime
+    totals: DashboardTotals
+    active_blocks: DashboardActiveBlocks
+    points: list[DashboardPoint]  # tối đa 500 lần thử gần nhất trong cửa sổ, tăng dần theo thời gian
+    points_truncated: bool
+    action_bands: ActionBandsOut
+
+
 class AlertOut(BaseModel):
     """Dùng cho GET /alerts (nhiệm vụ 4.3). MR23: một cảnh báo = một sự cố; không còn `alert_type` (chỉ một loại)."""
 

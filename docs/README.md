@@ -18,7 +18,7 @@ hiện hành.
 
 | Tài liệu | Nội dung |
 |---|---|
-| [`api-contract.md`](api-contract.md) | 18 endpoint, định dạng request/response, xác thực |
+| [`api-contract.md`](api-contract.md) | 19 endpoint, định dạng request/response, xác thực |
 | [`db-schema.md`](db-schema.md) | 15 bảng PostgreSQL |
 | [`rule-catalog.md`](rule-catalog.md) | 24 luật — **tự sinh từ mã**, test báo lỗi nếu lệch |
 | [`rba-features.md`](rba-features.md) | Đặc tả 50 đặc trưng của `hybrid_cp2` |

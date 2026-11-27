@@ -9,6 +9,19 @@ export const ACTION_LABELS = {
   lock: "Khoá",
 };
 
+// Màu của từng hành động, dùng chung cho thẻ số, chấm trên biểu đồ và chấm trên bản đồ.
+export const ACTION_COLORS = {
+  allow: "#16a34a",
+  alert: "#ca8a04",
+  step_up: "#ea580c",
+  lock: "#dc2626",
+};
+export const NO_SCORE_COLOR = "#94a3b8"; // lần thử không có điểm (lịch sử nạp sẵn)
+
+export function actionColor(action) {
+  return ACTION_COLORS[action] ?? NO_SCORE_COLOR;
+}
+
 export function actionLabel(action) {
   return ACTION_LABELS[action] ?? "-";
 }

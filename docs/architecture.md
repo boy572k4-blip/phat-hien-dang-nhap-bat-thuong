@@ -28,7 +28,7 @@ flowchart LR
 | Thành phần | Mã | Vai trò |
 |---|---|---|
 | Frontend | `frontend/src/` (React + Vite) | Web app mẫu `/login` (đối tượng bị giám sát, có bước OTP); khu quản trị: dashboard real-time (bản đồ, biểu đồ điểm, log, cảnh báo, khoá, nhật ký đăng nhập quản trị), Chiến dịch, Luật, Sức khoẻ mô hình, Hồ sơ tài khoản |
-| Routers | `backend/app/routers/` | 18 endpoint — [`api-contract.md`](api-contract.md) |
+| Routers | `backend/app/routers/` | 19 endpoint — [`api-contract.md`](api-contract.md) |
 | Cổng `/login` | `app/routers/auth.py`, `app/detection/gate.py` | Từ chối ngay tài khoản/IP đang khoá (trước cả kiểm mật khẩu); bcrypt chạy cả với tên không tồn tại; ghi lần bị từ chối và lần sai OTP vào bộ đếm của luật |
 | Pipeline | `app/detection/pipeline.py` | 5 bước cho MỖI lần thử (mục 2) |
 | Rule engine | `app/detection/engine/` | 24 luật trong 4 nhóm, cửa sổ thời gian trên Redis; bật/tắt, chỉnh ngưỡng lúc chạy — [`rule-catalog.md`](rule-catalog.md) (tự sinh từ mã) |

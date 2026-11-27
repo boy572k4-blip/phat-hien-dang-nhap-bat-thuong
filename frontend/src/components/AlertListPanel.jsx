@@ -38,7 +38,9 @@ export default function AlertListPanel({ latestAlert }) {
     apiClient
       .get("/alerts", { params: buildParams(filters) })
       .then((res) => {
-        if (!cancelled) setAlerts(res.data.items);
+        if (cancelled) return;
+        setAlerts(res.data.items);
+        setError(null); // lỗi tạm thời không được dính lại sau lần tải thành công
       })
       .catch(() => {
         if (!cancelled) setError("Không tải được cảnh báo.");
