@@ -25,7 +25,7 @@ def test_login_success_returns_200_and_logs_event(client, db_session):
     # LoginResponse có thêm field step_up_required/challenge_id/demo_otp_code/locked, mặc định "không có gì
     # đặc biệt xảy ra" cho một lần đăng nhập bình thường (không bị khoá, không cần xác thực thêm).
     assert response.json() == {
-        "success": True, "message": "Login successful",
+        "success": True, "message": "Đăng nhập thành công.",
         "step_up_required": False, "challenge_id": None, "demo_otp_code": None, "locked": False,
     }
 

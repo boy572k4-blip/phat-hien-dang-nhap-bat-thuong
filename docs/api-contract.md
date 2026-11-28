@@ -87,17 +87,17 @@ Request:
 
 Response 200 (thành công: thêm 4 field mới, luôn có mặt với giá trị "không có gì đặc biệt" khi đăng nhập bình thường):
 ```json
-{ "success": true, "message": "Login successful", "step_up_required": false, "challenge_id": null, "demo_otp_code": null, "locked": false }
+{ "success": true, "message": "Đăng nhập thành công.", "step_up_required": false, "challenge_id": null, "demo_otp_code": null, "locked": false }
 ```
 
 Response 401 (sai mật khẩu **hoặc** tài khoản không tồn tại: dùng chung một thông báo để tránh lộ thông tin user có tồn tại hay không):
 ```json
-{ "success": false, "message": "Invalid username or password" }
+{ "success": false, "message": "Sai tên đăng nhập hoặc mật khẩu." }
 ```
 
 Response 200, `step_up_required=true` (mật khẩu đúng nhưng hybrid risk engine đề xuất xác thực thêm cho chính lần thử này; vẫn HTTP 200 vì mật khẩu đã được xác nhận đúng, chỉ chưa đủ để hoàn tất):
 ```json
-{ "success": false, "message": "Cần xác thực thêm — mã demo: 042857 (...)", "step_up_required": true, "challenge_id": 42, "demo_otp_code": "042857", "locked": false }
+{ "success": false, "message": "Cần xác thực thêm. Mã demo: 042857 (...)", "step_up_required": true, "challenge_id": 42, "demo_otp_code": "042857", "locked": false }
 ```
 `demo_otp_code` Chỉ tồn tại vì đây là OTP **giả lập** (không có nhà cung cấp SMS/email nào tích hợp), hệ thống thật không bao giờ trả mã trực tiếp trong response. Gọi `POST /login/verify-otp` với `challenge_id`+mã để hoàn tất.
 
@@ -123,7 +123,7 @@ Request:
 
 Response 200 (đúng mã):
 ```json
-{ "success": true, "message": "Login successful", "step_up_required": false, "challenge_id": null, "demo_otp_code": null, "locked": false }
+{ "success": true, "message": "Đăng nhập thành công.", "step_up_required": false, "challenge_id": null, "demo_otp_code": null, "locked": false }
 ```
 
 Response 200, thất bại (sai mã **hoặc** `challenge_id` không tồn tại **hoặc** đã hết hạn (5 phút) **hoặc** đã xác thực thành công trước đó **hoặc** đã sai quá 5 lần, dùng chung một thông báo cho mọi lý do, cùng triết lý mục 3 ở trên):

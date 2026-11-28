@@ -86,7 +86,7 @@ async def login(payload: LoginRequest, request: Request, background_tasks: Backg
         )
         # Thông báo giống hệt nhau cho "sai mật khẩu" và "tài khoản không tồn tại" để không lộ thông tin tài khoản có
         # tồn tại hay không (docs/api-contract.md mục 3).
-        return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"success": False, "message": "Invalid username or password"})
+        return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"success": False, "message": "Sai tên đăng nhập hoặc mật khẩu."})
 
     # --- (2): mật khẩu đúng, chờ kết quả chấm điểm (không background) để biết chính lần thử này có cần OTP/khoá.
     result = await run_detection_pipeline(username=payload.username, user_id=user.id, success=True, ip=ip, user_agent=user_agent, timestamp=now)
@@ -116,11 +116,11 @@ async def login(payload: LoginRequest, request: Request, background_tasks: Backg
             return LoginResponse(success=False, message="Cần xác thực thêm, mã đã gửi tới kênh đã đăng ký.", step_up_required=True, challenge_id=challenge.id)
         return LoginResponse(
             success=False,
-            message=f"Cần xác thực thêm — mã demo: {code} (hệ thống thật sẽ gửi qua SMS/email, KHÔNG BAO GIỜ hiện trực tiếp như thế này).",
+            message=f"Cần xác thực thêm. Mã demo: {code} (hệ thống thật gửi mã qua SMS hoặc email, không hiện trên trang).",
             step_up_required=True, challenge_id=challenge.id, demo_otp_code=code,
         )
 
-    return LoginResponse(success=True, message="Login successful")
+    return LoginResponse(success=True, message="Đăng nhập thành công.")
 
 
 @router.post("/login/verify-otp", response_model=LoginResponse)
@@ -147,4 +147,4 @@ def verify_otp(payload: OtpVerifyRequest, db: Session = Depends(get_db)):
 
     challenge.verified_at = now
     db.commit()
-    return LoginResponse(success=True, message="Login successful")
+    return LoginResponse(success=True, message="Đăng nhập thành công.")

@@ -156,7 +156,7 @@ def test_verify_otp_with_the_correct_code_completes_the_login(client, db_session
 
     assert response.status_code == 200
     assert response.json() == {
-        "success": True, "message": "Login successful",
+        "success": True, "message": "Đăng nhập thành công.",
         "step_up_required": False, "challenge_id": None, "demo_otp_code": None, "locked": False,
     }
     challenge = db_session.query(OtpChallenge).one()
