@@ -81,7 +81,7 @@ def dashboard_overview(
     recent = db.query(LoginEvent).filter(in_window).order_by(LoginEvent.created_at.desc()).limit(MAX_POINTS).all()
     points = [
         DashboardPoint(
-            id=e.id, created_at=e.created_at, username=e.attempted_username, ip_address=e.ip_address, success=e.success,
+            id=e.id, created_at=e.created_at, user_id=e.user_id, username=e.attempted_username, ip_address=e.ip_address, success=e.success,
             score=e.hybrid_risk_score, action=e.hybrid_action, city=e.city, country=e.country,
             latitude=e.latitude, longitude=e.longitude,
         )

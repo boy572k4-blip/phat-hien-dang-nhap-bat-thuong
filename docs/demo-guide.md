@@ -61,7 +61,7 @@ cd attack-sim
 | 5 | Kịch bản 3–4 | Đoán trúng mật khẩu sau chuỗi sai → OTP hoặc khoá; di chuyển TP.HCM → Brisbane trong vài giây → khoá, **bản đồ vẽ đường nối** | 2' |
 | 6 | Kịch bản 5–7 | Tor → khoá dù đúng mật khẩu; script tự động → khoá ngay; datacenter + thiết bị lạ → OTP. Mở một cảnh báo: "Bằng chứng" liệt kê luật + hai mô hình học máy với tỉ lệ đóng góp | 2' |
 | 7 | Bấm "🔓 Mở khoá" một mục; bấm "👍 Đúng" / "👎 Báo nhầm" một cảnh báo | Quản trị viên có quyền cuối; phản hồi được ghi để chỉnh ngưỡng riêng từng tài khoản | 1' |
-| 8 | Trang Chiến dịch → Luật → bấm tên một tài khoản | Cảnh báo gom theo IP; bật/tắt, chỉnh ngưỡng luật không cần sửa code; hồ sơ rủi ro từng người | 1' |
+| 8 | Trang Chiến dịch → Luật → bấm một chấm trên biểu đồ (hoặc tên tài khoản) | Cảnh báo gom theo IP; bật/tắt, chỉnh ngưỡng luật không cần sửa code; hồ sơ rủi ro từng người với biểu đồ điểm các lần đăng nhập (lịch sử xám ở đáy, lần bất thường vọt lên vùng màu) | 1' |
 
 Kết quả kịch bản 3 và 7 có thể là OTP **hoặc** khoá: điểm mô hình học máy phụ thuộc giờ và thứ trong tuần lúc chạy. Cả hai đều là phát
 hiện đúng — nói thẳng điều này nếu hội đồng hỏi.

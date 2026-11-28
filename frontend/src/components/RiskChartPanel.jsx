@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CartesianGrid, Cell, ReferenceArea, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 
 import { ACTION_COLORS, ACTION_LABELS, actionLabel } from "../services/risk";
@@ -45,14 +47,20 @@ function PointTooltip({ active, payload }) {
       {p.country ? `, ${p.country}` : ""}
       <br />
       {new Date(p.t).toLocaleString("vi-VN")}
+      <div className="risk-chart__tooltip-hint">
+        {p.user_id ? "Bấm vào chấm để xem hồ sơ tài khoản" : "Tên đăng nhập không tồn tại, không có hồ sơ"}
+      </div>
     </div>
   );
 }
 
 export default function RiskChartPanel({ overview, error, windowLabel }) {
+  const navigate = useNavigate();
+  const [hideAllowed, setHideAllowed] = useState(false);
   const scored = overview
     ? overview.points.filter((p) => p.score !== null && p.action !== null).map((p) => ({ ...p, t: Date.parse(p.created_at) }))
     : [];
+  const shown = hideAllowed ? scored.filter((p) => p.action !== "allow") : scored;
   // Dùng một Scatter và tô màu từng chấm: chia nhiều Scatter thì tooltip của Recharts hiện nhầm chấm.
   const counts = Object.keys(ACTION_LABELS).map((action) => ({ action, n: scored.filter((p) => p.action === action).length }));
   const bands = overview?.action_bands;
@@ -81,6 +89,10 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
                   {ACTION_LABELS[action]} ({n})
                 </span>
               ))}
+              <label className="risk-chart__toggle">
+                <input type="checkbox" checked={hideAllowed} onChange={(e) => setHideAllowed(e.target.checked)} />
+                Ẩn lần cho qua
+              </label>
               {zoomed && (
                 <span className="risk-chart__zoom">
                   Phóng to {formatTime(domain[0], span)} – {formatTime(domain[1], span)} (mọi lần thử trong {windowLabel} qua)
@@ -116,9 +128,19 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
                   <YAxis type="number" dataKey="score" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 10 }} />
                   <ZAxis range={[46, 46]} />
                   <Tooltip content={<PointTooltip />} cursor={{ strokeDasharray: "3 3" }} isAnimationActive={false} />
-                  <Scatter data={scored} fillOpacity={0.85} stroke="#ffffff" strokeWidth={1} isAnimationActive={false}>
-                    {scored.map((p) => (
-                      <Cell key={p.id} fill={ACTION_COLORS[p.action]} />
+                  <Scatter
+                    data={shown}
+                    fillOpacity={0.85}
+                    stroke="#ffffff"
+                    strokeWidth={1}
+                    isAnimationActive={false}
+                    onClick={(entry) => {
+                      const userId = (entry?.payload ?? entry)?.user_id;
+                      if (userId) navigate(`/dashboard/users/${userId}`);
+                    }}
+                  >
+                    {shown.map((p) => (
+                      <Cell key={p.id} fill={ACTION_COLORS[p.action]} className={p.user_id ? "risk-chart__dot--link" : undefined} />
                     ))}
                   </Scatter>
                 </ScatterChart>

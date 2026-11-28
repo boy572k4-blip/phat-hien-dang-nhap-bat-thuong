@@ -125,6 +125,7 @@ class DashboardPoint(BaseModel):
 
     id: int
     created_at: datetime
+    user_id: int | None  # None: tên đăng nhập không tồn tại
     username: str
     ip_address: str
     success: bool
@@ -424,3 +425,4 @@ class UserProfileOut(BaseModel):
     known_devices: list[KnownDeviceOut]
     known_locations: list[KnownLocationOut]
     risk_profile: UserRiskProfileOut | None  # None = chưa đủ phản hồi để có ngưỡng riêng (MR15), dùng ngưỡng nhóm
+    action_bands: ActionBandsOut  # ngưỡng đang áp cho tài khoản này (ngưỡng nhóm + phần nới riêng, nếu có)

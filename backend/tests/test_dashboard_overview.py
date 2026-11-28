@@ -101,7 +101,7 @@ def test_points_are_individual_attempts_in_time_order_with_location(client, db_s
     assert [p["username"] for p in points] == ["user020", "support"]  # cũ trước, mới sau
     assert points[0]["latitude"] is None
     assert points[1] | {"id": None, "created_at": None} == {
-        "id": None, "created_at": None, "username": "support", "ip_address": "203.0.113.5", "success": False, "score": 72,
+        "id": None, "created_at": None, "user_id": None, "username": "support", "ip_address": "203.0.113.5", "success": False, "score": 72,
         "action": "lock", "city": "Hanoi", "country": "VN", "latitude": 21.03, "longitude": 105.85,
     }
 

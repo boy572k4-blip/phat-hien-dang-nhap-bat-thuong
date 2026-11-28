@@ -167,6 +167,23 @@
   padding: 0.5rem 1rem 0;
 }
 
+.risk-chart__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+
+.risk-chart__dot--link {
+  cursor: pointer;
+}
+
+.risk-chart__tooltip-hint {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
 .risk-chart__zoom {
   margin-left: auto;
   font-style: italic;

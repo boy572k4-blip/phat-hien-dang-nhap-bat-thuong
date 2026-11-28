@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
+import UserRiskChart from "../components/UserRiskChart";
 import { apiClient } from "../services/api";
 import { actionLabel, alertTitle, incidentAction } from "../services/risk";
 import "./UserProfilePage.css";
@@ -50,6 +51,11 @@ export default function UserProfilePage() {
         ) : (
           <p className="user-profile-page__muted">Chưa đủ phản hồi, đang dùng ngưỡng chung của hệ thống.</p>
         )}
+      </section>
+
+      <section className="user-profile-panel">
+        <h2>Điểm rủi ro các lần đăng nhập</h2>
+        <UserRiskChart timeline={profile.timeline} bands={profile.action_bands} personal={Boolean(profile.risk_profile?.threshold_delta)} />
       </section>
 
       <div className="user-profile-grid">

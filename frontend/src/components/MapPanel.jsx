@@ -4,6 +4,7 @@ import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { useEffect, useMemo, useState } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { Link } from "react-router-dom";
 
 import { apiClient } from "../services/api";
 import { ACTION_COLORS, ACTION_LABELS, actionColor, actionLabel, NO_SCORE_COLOR, travelLine } from "../services/risk";
@@ -86,6 +87,12 @@ export default function MapPanel({ latestAlert, points, windowLabel }) {
                 {p.score !== null ? `Điểm ${p.score} → ${actionLabel(p.action)}` : "Lịch sử nạp sẵn (không có điểm)"}
                 <br />
                 {new Date(p.created_at).toLocaleString("vi-VN")}
+                {p.user_id && (
+                  <>
+                    <br />
+                    <Link to={`/dashboard/users/${p.user_id}`}>Xem hồ sơ tài khoản</Link>
+                  </>
+                )}
               </Popup>
             </CircleMarker>
           ))}
