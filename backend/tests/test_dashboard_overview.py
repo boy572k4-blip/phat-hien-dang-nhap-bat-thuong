@@ -15,11 +15,11 @@ def _admin_headers(client, db_session):
     return {"Authorization": f"Bearer {token}"}
 
 
-def _event(minutes_ago, *, action, score, success=False, username="alice", ip="203.0.113.5", lat=None, lon=None):
+def _event(minutes_ago, *, action, score, success=False, username="alice", ip="203.0.113.5", lat=None, lon=None, synthetic=False):
     return LoginEvent(
         attempted_username=username, success=success, ip_address=ip, hybrid_action=action, hybrid_risk_score=score,
         latitude=lat, longitude=lon, city="Hanoi" if lat is not None else None, country="VN" if lat is not None else None,
-        is_synthetic=False, created_at=datetime.now(timezone.utc) - timedelta(minutes=minutes_ago),
+        is_synthetic=synthetic, created_at=datetime.now(timezone.utc) - timedelta(minutes=minutes_ago),
     )
 
 
@@ -33,7 +33,8 @@ def test_window_must_be_between_5_minutes_and_7_days(client, db_session):
     assert client.get("/dashboard/overview", params={"minutes": 10081}, headers=headers).status_code == 422
 
 
-def test_counts_only_attempts_inside_the_window_by_decided_action(client, db_session):
+def test_counts_only_real_attempts_inside_the_window_by_decided_action(client, db_session):
+    """Lịch sử giả lập nạp sẵn không vào các thẻ số (không qua bộ chấm điểm), chỉ đếm riêng."""
     headers = _admin_headers(client, db_session)
     db_session.add_all([
         _event(1, action="allow", score=5, success=True),
@@ -41,7 +42,9 @@ def test_counts_only_attempts_inside_the_window_by_decided_action(client, db_ses
         _event(3, action="step_up", score=60, success=True),
         _event(4, action="lock", score=75),
         _event(5, action="lock", score=72),
-        _event(6, action=None, score=None, success=True),  # lịch sử nạp sẵn, không có điểm
+        _event(6, action=None, score=None),  # lần thử thật nhưng khối chấm điểm lỗi
+        _event(7, action=None, score=None, success=True, synthetic=True),  # lịch sử giả lập nạp sẵn
+        _event(8, action=None, score=None, success=False, synthetic=True),
         _event(90, action="lock", score=99),  # ngoài cửa sổ 60 phút
     ])
     db_session.commit()
@@ -50,7 +53,8 @@ def test_counts_only_attempts_inside_the_window_by_decided_action(client, db_ses
 
     assert body["window_minutes"] == 60
     assert body["totals"] == {
-        "attempts": 6, "failed": 3, "allow": 1, "alert": 1, "step_up": 1, "lock": 2, "unscored": 1, "rejected_while_blocked": 0,
+        "attempts": 6, "failed": 4, "allow": 1, "alert": 1, "step_up": 1, "lock": 2, "unscored": 1, "synthetic_history": 2,
+        "rejected_while_blocked": 0,
     }
     assert body["action_bands"]["alert_at"] < body["action_bands"]["step_up_at"] < body["action_bands"]["lock_at"]
 

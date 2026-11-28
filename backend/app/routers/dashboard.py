@@ -36,11 +36,17 @@ def dashboard_overview(
     since = now - timedelta(minutes=minutes)
     in_window = LoginEvent.created_at >= since
 
+    # Thẻ số chỉ đếm lần thử thật; lịch sử giả lập nạp sẵn (is_synthetic) không qua bộ chấm điểm nên đếm riêng.
+    real = LoginEvent.is_synthetic.is_(False)
     by_action = dict(
-        db.query(LoginEvent.hybrid_action, func.count(LoginEvent.id)).filter(in_window).group_by(LoginEvent.hybrid_action).all()
+        db.query(LoginEvent.hybrid_action, func.count(LoginEvent.id))
+        .filter(in_window, real)
+        .group_by(LoginEvent.hybrid_action)
+        .all()
     )
     attempts = sum(by_action.values())
-    failed = db.query(func.count(LoginEvent.id)).filter(in_window, LoginEvent.success.is_(False)).scalar() or 0
+    failed = db.query(func.count(LoginEvent.id)).filter(in_window, real, LoginEvent.success.is_(False)).scalar() or 0
+    synthetic = db.query(func.count(LoginEvent.id)).filter(in_window, LoginEvent.is_synthetic.is_(True)).scalar() or 0
     # Lần thử bị từ chối NGAY ở cửa vì đang bị khoá (HTTP 423) không đi qua pipeline nên không có hàng login_events —
     # chỉ có dòng audit_log `reject_blocked_login` (app/detection/gate.py).
     rejected = (
@@ -53,6 +59,7 @@ def dashboard_overview(
         attempts=attempts,
         failed=failed,
         unscored=by_action.get(None, 0),
+        synthetic_history=synthetic,
         rejected_while_blocked=rejected,
         **{action: by_action.get(action, 0) for action in ACTIONS},
     )
@@ -84,6 +91,6 @@ def dashboard_overview(
     bands = hybrid_runtime.get_engine().profile.bands
     return DashboardOverview(
         window_minutes=minutes, since=since, now=now, totals=totals, active_blocks=active_blocks,
-        points=points, points_truncated=attempts > len(points),
+        points=points, points_truncated=attempts + synthetic > len(points),
         action_bands=ActionBandsOut(alert_at=bands.alert_at, step_up_at=bands.step_up_at, lock_at=bands.lock_at),
     )

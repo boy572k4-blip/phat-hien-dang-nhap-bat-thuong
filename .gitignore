@@ -52,3 +52,4 @@ htmlcov/
 # Demo (MR36): tiến trình đang chạy và khoá JWT riêng của máy demo
 demo/.pids
 demo/.jwt_secret
+demo/.starting

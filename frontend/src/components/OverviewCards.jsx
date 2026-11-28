@@ -31,7 +31,11 @@ export default function OverviewCards({ overview, windowLabel }) {
 
   return (
     <section className="overview-cards" aria-label={`Số liệu ${windowLabel} qua`}>
-      <Card label={`Lần thử (${windowLabel})`} value={totals.attempts} note={`${totals.failed} lần sai mật khẩu`} />
+      <Card
+        label={`Lần thử (${windowLabel})`}
+        value={totals.attempts}
+        note={`${totals.failed} lần sai mật khẩu${totals.synthetic_history > 0 ? `, chưa tính ${totals.synthetic_history} lần lịch sử nạp sẵn` : ""}`}
+      />
       <Card label="Cho qua" value={totals.allow} note={`không làm phiền${pct(totals.allow)}`} color={ACTION_COLORS.allow} />
       <Card label="Cảnh báo" value={totals.alert} note={`chỉ quản trị viên thấy${pct(totals.alert)}`} color={ACTION_COLORS.alert} />
       <Card label="Bắt nhập OTP" value={totals.step_up} note={`xác thực thêm${pct(totals.step_up)}`} color={ACTION_COLORS.step_up} />

@@ -167,6 +167,11 @@
   padding: 0.5rem 1rem 0;
 }
 
+.risk-chart__zoom {
+  margin-left: auto;
+  font-style: italic;
+}
+
 .risk-chart__legend i,
 .map-panel__legend i {
   display: inline-block;

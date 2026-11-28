@@ -108,7 +108,7 @@ export default function MapPanel({ latestAlert, points, windowLabel }) {
           ))}
           <span>
             <i style={{ background: NO_SCORE_COLOR }} />
-            Lịch sử
+            Lịch sử nạp sẵn
           </span>
           {line && (
             <span>

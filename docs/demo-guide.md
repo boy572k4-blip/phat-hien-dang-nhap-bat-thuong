@@ -18,7 +18,8 @@ Demo chạy trên **DB riêng `lad_demo`** + Redis db 3 — dữ liệu dev (`la
 | **Mở trang quản trị** | dashboard `http://localhost:5173/admin/login` |
 
 Hệ thống đang chạy thì chỉ mở trình duyệt (dưới 1 giây). Chưa chạy thì tự khởi động như `start.ps1` (1–3 phút, tự bật Docker và tự xử
-lý lỗi socket cũ của Docker), rồi mở trang. Có lỗi thì cửa sổ giữ lại thông báo, nhấn Enter để đóng. Mã: `demo\open.ps1`.
+lý lỗi socket cũ của Docker), rồi mở trang. Có lỗi thì cửa sổ giữ lại thông báo, nhấn Enter để đóng. Bấm cả hai tệp liền nhau cũng được: tệp bấm sau chờ lần khởi động
+đang chạy xong rồi chỉ mở trang (khoá `demo\.starting`), không khởi động thêm bản thứ hai. Mã: `demo\open.ps1`.
 
 ## 1b. Ba lệnh
 
@@ -53,7 +54,7 @@ cd attack-sim
 
 | # | Làm | Chỉ cho hội đồng thấy | Thời gian |
 |---|---|---|---|
-| 1 | Dashboard đã mở, góc phải "Real-time", khoảng thời gian "1 giờ" | Hàng 6 thẻ số (lần thử, cho qua, cảnh báo, bắt OTP, bị khoá, đang khoá — tự nhảy sau mỗi lần thử); biểu đồ **mỗi lần thử một chấm** tô màu theo hành động trên nền 3 vùng ngưỡng 32/58/70 (rê chuột vào chấm xem tài khoản, IP, lý do); bản đồ chấm vị trí (IP nội bộ không có vị trí — chỉ hiện khi đăng nhập từ IP công khai); log đăng nhập; cảnh báo | 1' |
+| 1 | Dashboard đã mở, góc phải "Real-time", khoảng thời gian "1 giờ" | Hàng 6 thẻ số (lần thử thật, cho qua, cảnh báo, bắt OTP, bị khoá, đang khoá — tự nhảy sau mỗi lần thử; lịch sử giả lập nạp sẵn không tính vào); biểu đồ tự phóng to trục thời gian vào đoạn có lần thử; biểu đồ **mỗi lần thử một chấm** tô màu theo hành động trên nền 3 vùng ngưỡng 32/58/70 (rê chuột vào chấm xem tài khoản, IP, lý do); bản đồ chấm vị trí (IP nội bộ không có vị trí — chỉ hiện khi đăng nhập từ IP công khai); log đăng nhập; cảnh báo | 1' |
 | 2 | Tab web app: `user020` / `Demo@12345` | Đăng nhập thành công; dòng mới hiện ngay trong log (trình duyệt lạ với tài khoản nên có thể là "Cảnh báo" điểm thấp — vẫn cho qua) | 1' |
 | 3 | Tab web app: `user020` sai mật khẩu 5 lần rồi đúng | Không vào thẳng được — màn hình OTP; nhập sai mã → bị từ chối; nhập mã đúng → vào được. Dashboard: cảnh báo "Dò mật khẩu… 5 lần sai/5 phút" kèm giải thích | 2' |
 | 4 | `demo_all.py`, kịch bản 1–2 | Dò mật khẩu chỉ **cảnh báo** (người quên mật khẩu cũng vậy); dò danh sách tài khoản thì **khoá IP** — panel "Khoá tạm & chặn" có IP | 2' |

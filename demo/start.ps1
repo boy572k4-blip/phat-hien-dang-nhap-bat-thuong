@@ -2,7 +2,8 @@
 # Chạy từ PowerShell ở thư mục gốc dự án:   powershell -ExecutionPolicy Bypass -File demo\start.ps1
 # Dừng: demo\stop.ps1 — Làm sạch dữ liệu demo: demo\reset.ps1 — Hướng dẫn đầy đủ: docs\demo-guide.md
 # -Open login|admin|both|none: tab trình duyệt mở khi xong (tệp bấm đúp ở thư mục gốc dùng "login" / "admin").
-param([ValidateSet("both", "login", "admin", "none")][string]$Open = "both")
+# -LockHeld: demo\open.ps1 đã giữ khoá demo\.starting thay cho script này.
+param([ValidateSet("both", "login", "admin", "none")][string]$Open = "both", [switch]$LockHeld)
 
 # Windows PowerShell 5.1 biến dòng stderr của lệnh ngoài (docker, alembic) thành lỗi khi đầu ra bị chuyển hướng — kiểm mã thoát thay vì "Stop".
 $ErrorActionPreference = "Continue"
@@ -16,7 +17,10 @@ $Py = Join-Path $Backend "venv\Scripts\python.exe"
 $PidFile = Join-Path $PSScriptRoot ".pids"
 
 function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
-function Fail($text) { Write-Host "`nLỖI: $text" -ForegroundColor Red; exit 1 }
+$LockFile = Join-Path $PSScriptRoot ".starting"
+$HoldLock = $false
+function Release-Lock { if ($script:HoldLock) { Remove-Item $LockFile -Force -ErrorAction SilentlyContinue; $script:HoldLock = $false } }
+function Fail($text) { Release-Lock; Write-Host "`nLỖI: $text" -ForegroundColor Red; exit 1 }
 
 function Test-Docker {
     # `docker info` có thể TREO vô hạn khi Docker Desktop khởi động lỗi giữa chừng (gặp 06/11/2026) — giới hạn 15 giây.
@@ -51,6 +55,12 @@ function Get-DockerStartError($since) {
     return $line.Line
 }
 
+if (-not $LockHeld) {
+    # Chỉ một lần khởi động được chạy tại một thời điểm (ví dụ bấm đúp cả hai tệp "Mở trang..." liền nhau).
+    if ((Test-Path $LockFile) -and ((Get-Date) - (Get-Item $LockFile).LastWriteTime).TotalMinutes -gt 10) { Remove-Item $LockFile -Force }
+    try { [System.IO.File]::Open($LockFile, "CreateNew", "Write").Close(); $HoldLock = $true }
+    catch { Fail "Đang có một lần khởi động khác chạy (demo\.starting). Chờ nó xong rồi mở trình duyệt." }
+}
 if (Test-Path $PidFile) { Fail "Demo có vẻ đang chạy (có demo\.pids). Chạy demo\stop.ps1 trước." }
 if (-not (Test-Path $Py)) { Fail "Không thấy $Py — cần tạo venv cho backend (docs\getting-started.md)." }
 
@@ -149,6 +159,7 @@ Step "6/6 Mở trình duyệt"
 if ($Open -in "both", "admin") { Start-Process "http://localhost:5173/admin/login" }
 if ($Open -in "both", "login") { Start-Process "http://localhost:5173/login" }
 
+Release-Lock
 Write-Host @"
 
 DEMO SẴN SÀNG

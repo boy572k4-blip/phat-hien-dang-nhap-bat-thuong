@@ -9,11 +9,26 @@ const BAND_AREAS = [
   { from: "lock_at", to: null, label: "khoá", color: ACTION_COLORS.lock },
 ];
 
-function formatTick(ms, windowMinutes) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function formatTime(ms, spanMs) {
   const d = new Date(ms);
+  if (spanMs <= 20 * 60 * 1000) return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  if (windowMinutes <= 1440) return time;
-  return `${d.getDate()}/${d.getMonth() + 1} ${time}`;
+  return spanMs <= DAY_MS ? time : `${d.getDate()}/${d.getMonth() + 1} ${time}`;
+}
+
+// Các lần thử chỉ nằm trong một đoạn ngắn của khoảng đang chọn (ví dụ vài phút trong 7 ngày) thì phóng to trục thời gian
+// vào đoạn đó; nếu không, các chấm dồn vào một mép và chồng lên nhau.
+function timeDomain(overview, scored) {
+  const since = Date.parse(overview.since);
+  const now = Date.parse(overview.now);
+  if (scored.length === 0) return { domain: [since, now], zoomed: false };
+  const first = scored[0].t;
+  const last = scored[scored.length - 1].t;
+  if (now - first > (now - since) / 2) return { domain: [since, now], zoomed: false };
+  const pad = Math.max((last - first) * 0.08, 30 * 1000);
+  return { domain: [Math.max(since, first - pad), Math.min(now, last + pad)], zoomed: true };
 }
 
 function PointTooltip({ active, payload }) {
@@ -41,7 +56,8 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
   // Dùng một Scatter và tô màu từng chấm: chia nhiều Scatter thì tooltip của Recharts hiện nhầm chấm.
   const counts = Object.keys(ACTION_LABELS).map((action) => ({ action, n: scored.filter((p) => p.action === action).length }));
   const bands = overview?.action_bands;
-  const domain = overview ? [Date.parse(overview.since), Date.parse(overview.now)] : [0, 1];
+  const { domain, zoomed } = overview ? timeDomain(overview, scored) : { domain: [0, 1], zoomed: false };
+  const span = domain[1] - domain[0];
   // Chia trục thời gian thành 6 khoảng đều nhau.
   const ticks = Array.from({ length: 7 }, (_, i) => domain[0] + ((domain[1] - domain[0]) * i) / 6);
 
@@ -65,6 +81,11 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
                   {ACTION_LABELS[action]} ({n})
                 </span>
               ))}
+              {zoomed && (
+                <span className="risk-chart__zoom">
+                  Phóng to {formatTime(domain[0], span)} – {formatTime(domain[1], span)} (mọi lần thử trong {windowLabel} qua)
+                </span>
+              )}
             </div>
             <div className="risk-chart__plot">
               <ResponsiveContainer width="100%" height="100%">
@@ -89,7 +110,7 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
                     scale="time"
                     ticks={ticks}
                     interval={0}
-                    tickFormatter={(ms) => formatTick(ms, overview.window_minutes)}
+                    tickFormatter={(ms) => formatTime(ms, span)}
                     tick={{ fontSize: 10 }}
                   />
                   <YAxis type="number" dataKey="score" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 10 }} />
@@ -105,7 +126,10 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
               {scored.length === 0 && (
                 <p className="risk-chart__empty">
                   Chưa có lần thử nào được chấm điểm trong {windowLabel} qua
-                  {overview.totals.unscored > 0 ? ` (${overview.totals.unscored} lần là lịch sử nạp sẵn, không có điểm)` : ""}.
+                  {overview.totals.synthetic_history > 0
+                    ? ` (${overview.totals.synthetic_history} lần là lịch sử giả lập nạp sẵn, không có điểm)`
+                    : ""}
+                  .
                 </p>
               )}
             </div>

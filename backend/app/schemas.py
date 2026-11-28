@@ -102,13 +102,14 @@ class PaginatedLoginEvents(BaseModel):
 class DashboardTotals(BaseModel):
     """Đếm lần thử trong cửa sổ của GET /dashboard/overview, theo hành động đã quyết định (`hybrid_action`)."""
 
-    attempts: int
+    attempts: int  # lần thử thật (không tính lịch sử giả lập)
     failed: int
     allow: int
     alert: int
     step_up: int
     lock: int
-    unscored: int  # không có điểm: lịch sử giả lập nạp sẵn, hoặc khối chấm điểm lỗi
+    unscored: int  # lần thử thật nhưng không có điểm (khối chấm điểm lỗi)
+    synthetic_history: int  # lịch sử giả lập nạp sẵn trong cửa sổ, không qua bộ chấm điểm
     rejected_while_blocked: int  # bị từ chối ngay ở cửa (HTTP 423) — không có hàng login_events, đếm từ audit_log
 
 
