@@ -240,6 +240,7 @@
 /* Chú giải và thông báo nằm trên bản đồ (z-index cao hơn các lớp của Leaflet) */
 .map-panel__body {
   position: relative;
+  isolation: isolate; /* giữ các lớp của bản đồ bên dưới thanh menu khi cuộn trang */
 }
 
 .map-panel__legend {
