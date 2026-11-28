@@ -6,7 +6,6 @@ import CampaignDetailPage from "./pages/CampaignDetailPage";
 import CampaignsPage from "./pages/CampaignsPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
-import ModelHealthPage from "./pages/ModelHealthPage";
 import RulesPage from "./pages/RulesPage";
 import UserProfilePage from "./pages/UserProfilePage";
 import { clearAdminToken, getAdminToken } from "./services/auth";
@@ -69,9 +68,6 @@ function AdminNav() {
       <NavLink to="/dashboard/rules" className={navLinkClass}>
         Luật
       </NavLink>
-      <NavLink to="/dashboard/model-health" className={navLinkClass}>
-        Mô hình
-      </NavLink>
       <LogoutButton />
     </nav>
   );
@@ -118,14 +114,6 @@ export default function App() {
             element={
               <RequireAdmin>
                 <RulesPage />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/dashboard/model-health"
-            element={
-              <RequireAdmin>
-                <ModelHealthPage />
               </RequireAdmin>
             }
           />

@@ -3,7 +3,7 @@
 Giao diện React (Vite) của hệ thống phát hiện đăng nhập bất thường, gồm hai phần:
 
 - **Web app mẫu** (`/login`): trang đăng nhập của khách hàng, là hệ thống được giám sát.
-- **Khu quản trị** (`/admin/login`, `/dashboard`...): dashboard giám sát, chiến dịch tấn công, cấu hình luật, sức khoẻ mô hình, hồ sơ rủi ro người dùng.
+- **Khu quản trị** (`/admin/login`, `/dashboard`...): dashboard giám sát, chiến dịch tấn công, cấu hình luật, hồ sơ rủi ro người dùng.
 
 ## Chạy
 
