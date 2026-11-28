@@ -46,7 +46,7 @@ export default function LoginPage() {
         // Gồm cả trường hợp bị khoá (HTTP 423).
         setError(err.response.data?.message || "Đăng nhập thất bại.");
       } else {
-        setError("Không kết nối được tới máy chủ. Kiểm tra backend đã chạy chưa.");
+        setError("Không kết nối được tới máy chủ, vui lòng thử lại.");
       }
     } finally {
       setLoading(false);
@@ -82,8 +82,8 @@ export default function LoginPage() {
         {challenge ? (
           <form onSubmit={handleVerifyOtp}>
             <p className="auth-otp-banner">
-              <strong>OTP giả lập (demo):</strong> hệ thống thật sẽ gửi mã qua SMS/email, không bao giờ hiện trực
-              tiếp như thế này. Mã demo: <strong>{challenge.demoCode}</strong>
+              <strong>OTP giả lập (demo):</strong> bản thật gửi mã qua SMS hoặc email. Mã demo:{" "}
+              <strong>{challenge.demoCode}</strong>
             </p>
             <div className="auth-field">
               <label htmlFor="otp">Mã xác thực (6 số)</label>
@@ -152,7 +152,7 @@ export default function LoginPage() {
           </form>
         )}
 
-        <p className="auth-hint">Web app mẫu, là hệ thống được giám sát (không phải trang quản trị).</p>
+        <p className="auth-hint">Trang đăng nhập mẫu của hệ thống được giám sát.</p>
       </div>
     </main>
   );

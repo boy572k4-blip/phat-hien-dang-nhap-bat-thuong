@@ -30,7 +30,7 @@ function buildParams(page, filters) {
 export default function LogTablePanel({ refreshKey = 0 }) {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [usernameInput, setUsernameInput] = useState(""); // gõ ngay, chỉ áp filter sau 1 nhịp nghỉ
+  const [usernameInput, setUsernameInput] = useState(""); // chữ đang gõ, áp vào bộ lọc sau khi ngừng gõ
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -83,7 +83,7 @@ export default function LogTablePanel({ refreshKey = 0 }) {
       <div className="log-table__filters">
         <input
           type="text"
-          placeholder="Tìm username..."
+          placeholder="Tìm tài khoản..."
           value={usernameInput}
           onChange={(e) => setUsernameInput(e.target.value)}
         />
@@ -139,7 +139,7 @@ export default function LogTablePanel({ refreshKey = 0 }) {
               <thead>
                 <tr>
                   <th>Thời gian</th>
-                  <th>Username</th>
+                  <th>Tài khoản</th>
                   <th>Kết quả</th>
                   <th title="Điểm rủi ro 0-100 của lần thử">Điểm</th>
                   <th>Hành động</th>

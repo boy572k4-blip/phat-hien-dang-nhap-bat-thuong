@@ -95,7 +95,7 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
               </label>
               {zoomed && (
                 <span className="risk-chart__zoom">
-                  Phóng to {formatTime(domain[0], span)} – {formatTime(domain[1], span)} (mọi lần thử trong {windowLabel} qua)
+                  Đoạn có dữ liệu: {formatTime(domain[0], span)} – {formatTime(domain[1], span)}
                 </span>
               )}
             </div>
@@ -147,11 +147,7 @@ export default function RiskChartPanel({ overview, error, windowLabel }) {
               </ResponsiveContainer>
               {scored.length === 0 && (
                 <p className="risk-chart__empty">
-                  Chưa có lần thử nào được chấm điểm trong {windowLabel} qua
-                  {overview.totals.synthetic_history > 0
-                    ? ` (${overview.totals.synthetic_history} lần là lịch sử giả lập nạp sẵn, không có điểm)`
-                    : ""}
-                  .
+                  Chưa có lần thử nào trong {windowLabel} qua.
                 </p>
               )}
             </div>

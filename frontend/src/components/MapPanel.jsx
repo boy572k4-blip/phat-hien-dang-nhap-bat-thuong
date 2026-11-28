@@ -127,8 +127,7 @@ export default function MapPanel({ latestAlert, points, windowLabel }) {
 
         {points && located.length === 0 && !line && (
           <p className="map-panel__empty">
-            Chưa có lần đăng nhập nào có vị trí trong {windowLabel} qua. IP nội bộ (127.0.0.1, 192.168.x.x) không tra được vị
-            trí, chỉ đăng nhập từ IP công khai (4G, VPN, Tor) mới hiện chấm ở đây.
+            Chưa có lần đăng nhập nào xác định được vị trí trong {windowLabel} qua (IP nội bộ không có vị trí).
           </p>
         )}
       </div>

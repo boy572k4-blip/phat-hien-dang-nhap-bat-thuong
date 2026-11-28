@@ -92,7 +92,7 @@ export default function AlertListPanel({ latestAlert }) {
       <h2>Cảnh báo</h2>
       <div className="alert-list__filters">
         <select value={filters.attack_family} onChange={(e) => updateFilter("attack_family", e.target.value)}>
-          <option value="">Họ tấn công: tất cả</option>
+          <option value="">Loại tấn công: tất cả</option>
           <optgroup label="Theo luật">
             {ruleGroups.map(([category]) => (
               <option key={category} value={category}>

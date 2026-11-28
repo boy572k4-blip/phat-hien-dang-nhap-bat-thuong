@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { apiClient } from "../services/api";
 import "./RulesPage.css";
 
-// Luật ở chế độ "Bật" hay "Theo dõi" đều góp bằng chứng vào điểm rủi ro;
+// Luật ở chế độ "Bật" hay "Chỉ theo dõi" đều góp bằng chứng vào điểm rủi ro;
 // chỉ luật "Bật" mới áp hành động tối thiểu (min_action).
-const MODE_LABELS = { enforce: "Bật", shadow: "Theo dõi (không tự ép hành động)", off: "Tắt" };
+const MODE_LABELS = { enforce: "Bật", shadow: "Chỉ theo dõi", off: "Tắt" };
 const MIN_ACTION_LABELS = { alert: "cảnh báo", step_up: "xác thực thêm (OTP)", lock: "khoá tạm" };
 
 function paramInput(param, value, onChange) {
@@ -99,7 +99,7 @@ export default function RulesPage() {
     <main className="rules-page">
       <h1>Cấu hình luật</h1>
       <p className="rules-page__hint">
-        Bật/tắt từng luật và chỉnh tham số áp dụng cho lần đăng nhập tiếp theo (không áp dụng lại cho log cũ). Thay đổi có hiệu lực trong tối đa 15 giây.
+        Bật, tắt và chỉnh tham số từng luật. Thay đổi áp dụng cho các lần đăng nhập sau, có hiệu lực trong khoảng 15 giây.
       </p>
 
       {message && <p className={`rules-page__message rules-page__message--${message.kind}`}>{message.text}</p>}
@@ -123,7 +123,7 @@ export default function RulesPage() {
                     <h3>{rule.title}</h3>
                     <span className={`rule-card__severity rule-card__severity--${rule.severity}`}>{rule.severity}</span>
                     {rule.min_action && (
-                      <span className="rule-card__min-action" title="Khớp ở chế độ Bật thì hành động ít nhất là mức này, bất kể điểm rủi ro">
+                      <span className="rule-card__min-action" title="Khi luật khớp, hành động ít nhất là mức này">
                         tối thiểu: {MIN_ACTION_LABELS[rule.min_action] ?? rule.min_action}
                       </span>
                     )}
@@ -163,7 +163,7 @@ export default function RulesPage() {
                     </button>
                     {rule.is_overridden && (
                       <button type="button" className="rule-card__reset" disabled={savingId === rule.id} onClick={() => reset(rule)}>
-                        ↩ Khôi phục mặc định
+                        Khôi phục mặc định
                       </button>
                     )}
                   </div>

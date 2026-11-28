@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
             {loading ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
         </form>
-        <p className="auth-hint">Tài khoản quản trị, tách riêng khỏi tài khoản của web app mẫu.</p>
+        <p className="auth-hint">Chỉ dành cho quản trị viên.</p>
       </div>
     </main>
   );

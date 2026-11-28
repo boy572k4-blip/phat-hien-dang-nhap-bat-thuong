@@ -20,7 +20,7 @@ export function actionColor(action) {
   return ACTION_COLORS[action] ?? NO_SCORE_COLOR;
 }
 
-// Họ tấn công gợi ý khi cảnh báo chỉ do mô hình học máy (không có luật nào khớp). Phải trùng với tên backend ghi vào
+// Loại tấn công gợi ý khi cảnh báo chỉ do mô hình học máy (không có luật nào khớp). Phải trùng với tên backend ghi vào
 // alerts.attack_family: ml/rba/explain.py (COMPONENT_LABELS) và app/detection/alert_intelligence.py.
 export const ML_FAMILIES = [
   "nghi chiếm tài khoản",

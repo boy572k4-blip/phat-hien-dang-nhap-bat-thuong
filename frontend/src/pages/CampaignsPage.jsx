@@ -41,7 +41,7 @@ export default function CampaignsPage() {
     <main className="campaigns-page">
       <h1>Chiến dịch tấn công</h1>
       <p className="campaigns-page__hint">
-        Nhiều tài khoản khác nhau bị nhắm từ cùng một IP hoặc nhà mạng (ASN) trong vòng 24 giờ được tự động gộp thành một chiến dịch.
+        Cảnh báo trên nhiều tài khoản từ cùng một IP hoặc nhà mạng (ASN) trong 24 giờ được gộp thành một chiến dịch.
       </p>
 
       <div className="campaigns-page__filters">
@@ -66,7 +66,7 @@ export default function CampaignsPage() {
         </p>
       )}
       {!error && campaigns !== null && campaigns.length === 0 && (
-        <p className="campaigns-page__placeholder">Chưa phát hiện chiến dịch nào, các cảnh báo hiện tại đều là sự vụ đơn lẻ.</p>
+        <p className="campaigns-page__placeholder">Chưa có chiến dịch nào.</p>
       )}
       {!error && campaigns !== null && campaigns.length > 0 && (
         <>
@@ -74,7 +74,7 @@ export default function CampaignsPage() {
             <thead>
               <tr>
                 <th>Chiến dịch</th>
-                <th>Họ tấn công</th>
+                <th>Loại tấn công</th>
                 <th>Số cảnh báo</th>
                 <th>Số tài khoản bị nhắm</th>
                 <th>Trạng thái</th>

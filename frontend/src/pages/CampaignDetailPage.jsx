@@ -54,7 +54,7 @@ export default function CampaignDetailPage() {
       <h1>{campaign.label}</h1>
       <div className="campaign-detail__summary">
         <span>
-          Họ tấn công gợi ý: <strong>{campaign.attack_family ?? "-"}</strong>
+          Loại tấn công: <strong>{campaign.attack_family ?? "-"}</strong>
         </span>
         <span>
           Trạng thái: <span className={`campaigns-status campaigns-status--${campaign.status}`}>{campaign.status === "open" ? "Đang mở" : "Đã đóng"}</span>

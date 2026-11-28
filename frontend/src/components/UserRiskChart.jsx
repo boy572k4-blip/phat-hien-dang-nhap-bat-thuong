@@ -4,10 +4,8 @@ import { CartesianGrid, Cell, ReferenceArea, ResponsiveContainer, Scatter, Scatt
 
 import { ACTION_COLORS, ACTION_LABELS, actionLabel, NO_SCORE_COLOR } from "../services/risk";
 
-// Điểm rủi ro các lần đăng nhập gần đây của MỘT tài khoản. Trục ngang là THỨ TỰ lần đăng nhập (#1 cũ nhất), không phải
-// thời gian: lịch sử trải nhiều tuần còn các lần thử mới có thể dồn trong vài phút, trục thời gian sẽ ép chúng chồng lên
-// nhau. Nhãn trục vì vậy ghi số thứ tự; ngày giờ thật xem ở chú thích khi rê chuột và dòng khoảng ngày bên dưới.
-// Lần không có điểm (lịch sử nạp sẵn) nằm ở đáy.
+// Điểm rủi ro các lần đăng nhập gần đây của một tài khoản. Trục ngang theo thứ tự lần đăng nhập chứ không theo thời
+// gian, vì lịch sử trải nhiều tuần còn các lần thử mới có thể dồn trong vài phút. Lần không có điểm nằm ở đáy.
 const BAND_AREAS = [
   { from: "alert_at", to: "step_up_at", label: "cảnh báo", color: ACTION_COLORS.alert },
   { from: "step_up_at", to: "lock_at", label: "xác thực thêm", color: ACTION_COLORS.step_up },
@@ -26,7 +24,7 @@ function ChartTooltip({ active, payload }) {
           Điểm <strong>{p.score}</strong> → <span style={{ color: ACTION_COLORS[p.action] }}>{actionLabel(p.action)}</span>
         </>
       ) : (
-        "Lịch sử nạp sẵn, không chấm điểm"
+        "Lịch sử nạp sẵn, không có điểm"
       )}
       <br />
       {[p.city, p.country].filter(Boolean).join(", ") || p.ip_address}
@@ -59,10 +57,10 @@ export default function UserRiskChart({ timeline, bands, personal }) {
         {history > 0 && (
           <span>
             <i style={{ background: NO_SCORE_COLOR }} />
-            Lịch sử nạp sẵn, không chấm điểm ({history})
+            Lịch sử nạp sẵn ({history})
           </span>
         )}
-        {personal && <span className="user-risk-chart__personal">Vùng màu theo ngưỡng riêng của tài khoản này</span>}
+        {personal && <span className="user-risk-chart__personal">Ngưỡng riêng của tài khoản</span>}
       </div>
       <div className="user-risk-chart__plot">
         <ResponsiveContainer width="100%" height="100%">
@@ -100,8 +98,7 @@ export default function UserRiskChart({ timeline, bands, personal }) {
         </ResponsiveContainer>
       </div>
       <p className="user-risk-chart__caption">
-        Trục ngang là thứ tự lần đăng nhập (#1 cũ nhất, #{points.length} mới nhất), không chia theo thời gian. Từ{" "}
-        {fmt(points[0].t)} đến {fmt(points[points.length - 1].t)}; rê chuột vào chấm để xem giờ chính xác.
+        {points.length} lần đăng nhập gần nhất xếp theo thứ tự, từ {fmt(points[0].t)} đến {fmt(points[points.length - 1].t)}.
       </p>
     </div>
   );
