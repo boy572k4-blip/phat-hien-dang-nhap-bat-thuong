@@ -92,8 +92,9 @@ def _recreate_database(db_url: str) -> None:
 
 def _seed(db) -> tuple[int, int]:
     from app.detection.baseline import update_baseline_after_successful_login
-    from app.models import Admin, User
+    from app.models import Admin, KnownDevice, KnownLocation, User
     from app.security import hash_password
+    from app.utils.device import compute_device_fingerprint
     from scripts.generate_labeled_anomalies import ANOMALIES_PER_USER_RANGE, NORMAL_LOGINS_PER_USER_RANGE, make_anomalous_events, make_normal_events, make_user_profile
 
     random.seed(DEMO_SEED)
@@ -112,10 +113,30 @@ def _seed(db) -> tuple[int, int]:
             while event.created_at > latest:
                 event.created_at -= timedelta(days=1)
         events.sort(key=lambda e: e.created_at)
+        for event in events:
+            event.device_fingerprint = event.device_fingerprint or compute_device_fingerprint(event.user_agent)
         db.add_all(events)
         db.flush()
+        # Thiết bị và vị trí quen hiện ở trang hồ sơ: ghi như luồng đăng nhập thật làm sau mỗi lần thành công, nhưng giữ
+        # mốc thời gian của lịch sử (gọi record_known_* sẽ ghi "lần đầu thấy" là lúc chạy script).
+        devices: dict[str, list] = {}
+        places: dict[tuple, list] = {}
         for event in events:
             update_baseline_after_successful_login(db, user, event)
+            if event.device_fingerprint:
+                seen = devices.setdefault(event.device_fingerprint, [event.created_at, event.created_at, event.user_agent])
+                seen[1] = event.created_at
+            if event.country:
+                seen = places.setdefault((event.country, event.city), [event.created_at, event.created_at])
+                seen[1] = event.created_at
+        db.add_all(
+            KnownDevice(user_id=user.id, device_fingerprint=fp, user_agent=ua, first_seen_at=first, last_seen_at=last)
+            for fp, (first, last, ua) in devices.items()
+        )
+        db.add_all(
+            KnownLocation(user_id=user.id, country=country, city=city, first_seen_at=first, last_seen_at=last)
+            for (country, city), (first, last) in places.items()
+        )
         n_events += len(events)
     db.add(Admin(username=DEMO_ADMIN[0], password_hash=hash_password(DEMO_ADMIN[1])))
     db.commit()

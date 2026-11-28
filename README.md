@@ -2,7 +2,7 @@
 
 Đồ án tốt nghiệp — Anomaly Login Detection System. Mỗi lần đăng nhập vào một web app mẫu được chấm điểm rủi ro 0–100 bằng **24 luật**
 (cấu hình được lúc chạy) kết hợp **hai mô hình học máy** (`hybrid_cp2` học trên bộ dữ liệu học thuật RBA, và mô hình địa lý–thời gian),
-ra MỘT hành động — cho qua / cảnh báo / xác thực thêm bằng OTP / khoá tạm — và hiện tức thời trên dashboard quản trị kèm giải thích
+ra một hành động (cho qua, cảnh báo, xác thực thêm bằng OTP hoặc khoá tạm) và hiện tức thời trên dashboard quản trị kèm giải thích
 bằng tiếng Việt. Mỗi sự cố là một cảnh báo; nhiều tài khoản bị tấn công từ cùng hạ tầng được gom thành chiến dịch.
 
 **Kiến trúc hiện hành:** [`docs/architecture.md`](docs/architecture.md) · **mục lục tài liệu:** [`docs/README.md`](docs/README.md)
@@ -53,7 +53,7 @@ npm run dev                       # http://localhost:5173 — /login: web app m�
 Tệp mô hình đã có trong git (`backend/ml/artifacts/`), nên clone về là chạy đầy đủ. Chi tiết, dữ liệu mẫu và lỗi thường gặp:
 [`docs/getting-started.md`](docs/getting-started.md). Tái lập toàn bộ số đo: [`docs/reproduction-guide.md`](docs/reproduction-guide.md).
 
-Kiểm thử: `cd backend && venv\Scripts\python.exe -m pytest` (903 test, không cần Docker).
+Kiểm thử: `cd backend && venv\Scripts\python.exe -m pytest` (912 test, không cần Docker).
 
 ## Kết quả chính
 
