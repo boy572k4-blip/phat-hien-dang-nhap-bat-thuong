@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from app.utils.device import describe_device
 
 
 # Mật khẩu tối đa 128 ký tự, bcrypt chỉ dùng 72 byte đầu, giới hạn để không nhận thân request khổng lồ vào bước băm.
@@ -394,6 +396,11 @@ class KnownDeviceOut(BaseModel):
     user_agent: str | None
     first_seen_at: datetime
     last_seen_at: datetime
+
+    @computed_field
+    @property
+    def label(self) -> str:
+        return describe_device(self.user_agent)
 
 
 class KnownLocationOut(BaseModel):

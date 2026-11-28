@@ -67,7 +67,9 @@ export default function UserProfilePage() {
             <ul className="user-profile-list">
               {profile.known_devices.map((d) => (
                 <li key={d.device_fingerprint}>
-                  <span className="user-profile-list__title">{d.user_agent ?? d.device_fingerprint}</span>
+                  <span className="user-profile-list__title" title={d.user_agent ?? undefined}>
+                    {d.label ?? d.user_agent ?? d.device_fingerprint}
+                  </span>
                   <span className="user-profile-list__meta">
                     Thấy lần đầu {new Date(d.first_seen_at).toLocaleDateString("vi-VN")}, gần nhất {new Date(d.last_seen_at).toLocaleDateString("vi-VN")}
                   </span>

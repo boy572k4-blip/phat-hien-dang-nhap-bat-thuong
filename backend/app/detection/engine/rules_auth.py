@@ -58,9 +58,9 @@ def brute_force(ctx: RuleContext) -> Finding | None:
     severity="high",
     techniques=("T1110.004",),
     description=(
-        "Một IP (hoặc một nhà mạng/ASN) thử nhiều tên đăng nhập khác NHAU với nhiều lần sai trong thời gian ngắn, dùng danh sách tài khoản/mật khẩu bị lộ. "
-        "So với luật gốc: thêm phạm vi ASN (botnet xoay IP trong cùng nhà mạng), nới ngưỡng một nửa khi thấy xoay User-Agent, và bỏ qua khi tỉ lệ "
-        "thành công cao (nhiều người dùng thật sau cùng một cổng NAT)."
+        "Một IP (hoặc một nhà mạng/ASN) thử nhiều tên đăng nhập khác nhau với nhiều lần sai trong thời gian ngắn, thường dùng danh sách "
+        "tài khoản/mật khẩu bị lộ. Luật xét cả phạm vi nhà mạng (botnet xoay IP trong cùng nhà mạng), nới ngưỡng một nửa khi thấy xoay "
+        "User-Agent, và bỏ qua khi tỉ lệ thành công cao (nhiều người dùng thật sau cùng một cổng NAT)."
     ),
     params=(
         Param("window_s", 300, "độ dài cửa sổ", "giây", 10, _DAY),
@@ -120,8 +120,9 @@ def credential_stuffing(ctx: RuleContext) -> Finding | None:
     severity="high",
     techniques=("T1110.003",),
     description=(
-        "Một IP (hoặc ASN) thử nhiều tài khoản nhưng mỗi tài khoản chỉ vài lần, trải dài hàng giờ, một hai mật khẩu phổ biến rải khắp danh sách để "
-        "né ngưỡng theo tài khoản và theo thời gian ngắn. Không báo khi tốc độ đã đủ nhanh để `credential_stuffing` xử lý."
+        "Một IP (hoặc ASN) thử nhiều tài khoản nhưng mỗi tài khoản chỉ vài lần, trải dài hàng giờ: một hai mật khẩu phổ biến được rải khắp "
+        "danh sách để né ngưỡng theo tài khoản và theo thời gian ngắn. Không báo khi tốc độ đã đủ nhanh để luật nhồi thông tin đăng nhập "
+        "xử lý."
     ),
     params=(
         Param("window_s", _DAY, "độ dài cửa sổ", "giây", 600, _DAY),
@@ -274,8 +275,8 @@ def success_after_failures(ctx: RuleContext) -> Finding | None:
     severity="high",
     techniques=("T1110",),
     description=(
-        "Một tài khoản nhập SAI mã xác thực thêm (OTP) nhiều lần, qua nhiều lượt đăng nhập, người đang có mật khẩu đúng nhưng không có mã: "
-        "mật khẩu gần như chắc chắn đã lộ."
+        "Một tài khoản nhập sai mã xác thực thêm (OTP) nhiều lần, qua nhiều lượt đăng nhập. Người này có mật khẩu đúng nhưng không có mã, "
+        "nên mật khẩu gần như chắc chắn đã lộ."
     ),
     params=(
         Param("window_s", _DAY, "độ dài cửa sổ", "giây", 600, _DAY),
@@ -351,8 +352,8 @@ def blocked_retry(ctx: RuleContext) -> Finding | None:
     severity="high",
     techniques=("T1078", "T1110.004"),
     description=(
-        "Một IP đăng nhập thành công vào nhiều tài khoản khác nhau trong thời gian ngắn, mỗi tài khoản đều từ IP và thiết bị chưa từng dùng, kẻ đã "
-        "có danh sách mật khẩu đúng (sau nhồi thông tin) đang vào từng tài khoản."
+        "Một IP đăng nhập thành công vào nhiều tài khoản khác nhau trong thời gian ngắn, tài khoản nào cũng từ IP và thiết bị chưa từng "
+        "dùng: dấu hiệu kẻ đã có danh sách mật khẩu đúng (sau nhồi thông tin) đang vào từng tài khoản."
     ),
     params=(
         Param("window_s", 3600, "độ dài cửa sổ", "giây", 60, _DAY),

@@ -7,6 +7,13 @@ import "./RulesPage.css";
 // chỉ luật "Bật" mới áp hành động tối thiểu (min_action).
 const MODE_LABELS = { enforce: "Bật", shadow: "Chỉ theo dõi", off: "Tắt" };
 const MIN_ACTION_LABELS = { alert: "cảnh báo", step_up: "xác thực thêm (OTP)", lock: "khoá tạm" };
+const SEVERITY_LABELS = { high: "mức cao", medium: "mức trung bình", low: "mức thấp" };
+
+// Nhãn tham số: mô tả tiếng Việt viết hoa chữ đầu (tên kỹ thuật trong cấu hình hiện khi rê chuột)
+function paramLabel(param) {
+  const text = param.description || param.name;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 function paramInput(param, value, onChange) {
   if (param.kind === "bool") {
@@ -121,7 +128,7 @@ export default function RulesPage() {
                 <article key={rule.id} className="rule-card">
                   <div className="rule-card__header">
                     <h3>{rule.title}</h3>
-                    <span className={`rule-card__severity rule-card__severity--${rule.severity}`}>{rule.severity}</span>
+                    <span className={`rule-card__severity rule-card__severity--${rule.severity}`}>{SEVERITY_LABELS[rule.severity] ?? rule.severity}</span>
                     {rule.min_action && (
                       <span className="rule-card__min-action" title="Khi luật khớp, hành động ít nhất là mức này">
                         tối thiểu: {MIN_ACTION_LABELS[rule.min_action] ?? rule.min_action}
@@ -146,9 +153,9 @@ export default function RulesPage() {
                   {rule.params.length > 0 && (
                     <div className="rule-card__params">
                       {rule.params.map((p) => (
-                        <div key={p.name} className="rule-card__field" title={p.description}>
+                        <div key={p.name} className="rule-card__field" title={p.name}>
                           <label>
-                            {p.name}
+                            {paramLabel(p)}
                             {p.unit ? ` (${p.unit})` : ""}
                           </label>
                           {paramInput(p, draft.params[p.name] ?? p.value, (value) => updateDraft(rule.id, { params: { ...draft.params, [p.name]: value } }))}

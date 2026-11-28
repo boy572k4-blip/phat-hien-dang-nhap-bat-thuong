@@ -71,3 +71,25 @@ def parse_user_agent(user_agent: str | None) -> ParsedUserAgent:
         os_version=ua.os.version_string or None,
         device_type=device_type,
     )
+
+
+_DEVICE_TYPES_VI = {"mobile": "di động", "desktop": "máy tính", "tablet": "máy tính bảng", "bot": "công cụ tự động"}
+
+
+def describe_device(user_agent: str | None) -> str:
+    """Tên thiết bị dễ đọc cho giao diện quản trị, vd "Chrome 120 · Windows 10 · máy tính". Chuỗi không nhận ra được cả
+    trình duyệt lẫn hệ điều hành thì trả nguyên văn (quản trị viên vẫn cần thấy công cụ lạ tự khai là gì)."""
+    if not user_agent:
+        return "Không rõ thiết bị"
+    parsed = parse_user_agent(user_agent)
+    if not parsed.browser and not parsed.os:
+        return user_agent
+    parts = []
+    if parsed.browser:
+        major = (parsed.browser_version or "").split(".")[0]
+        parts.append(f"{parsed.browser} {major}".strip())
+    if parsed.os:
+        parts.append(f"{parsed.os} {parsed.os_version or ''}".strip())
+    if parsed.device_type in _DEVICE_TYPES_VI:
+        parts.append(_DEVICE_TYPES_VI[parsed.device_type])
+    return " · ".join(parts)

@@ -53,7 +53,7 @@ npm run dev                       # http://localhost:5173 — /login: web app m�
 Tệp mô hình đã có trong git (`backend/ml/artifacts/`), nên clone về là chạy đầy đủ. Chi tiết, dữ liệu mẫu và lỗi thường gặp:
 [`docs/getting-started.md`](docs/getting-started.md). Tái lập toàn bộ số đo: [`docs/reproduction-guide.md`](docs/reproduction-guide.md).
 
-Kiểm thử: `cd backend && venv\Scripts\python.exe -m pytest` (916 test, không cần Docker).
+Kiểm thử: `cd backend && venv\Scripts\python.exe -m pytest` (917 test, không cần Docker).
 
 ## Kết quả chính
 

@@ -47,7 +47,10 @@ def bot_user_agent(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="medium",
     techniques=("T1110",),
-    description="User-Agent thuộc công cụ HTTP/dò quét (curl, python-requests, Hydra, trình duyệt không đầu...) hoặc thiếu hẳn, trình duyệt thật luôn gửi User-Agent.",
+    description=(
+        "User-Agent thuộc công cụ HTTP/dò quét (curl, python-requests, Hydra, trình duyệt không đầu...) hoặc thiếu hẳn (trình duyệt thật "
+        "luôn gửi User-Agent)."
+    ),
     params=(
         Param("markers", SCRIPT_MARKERS, "chuỗi con (chữ thường) của User-Agent coi là client kịch bản"),
         Param("flag_empty_ua", True, "coi User-Agent trống là client kịch bản"),
@@ -74,7 +77,10 @@ def scripted_client(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="medium",
     techniques=("T1110.004",),
-    description="Cùng một IP thất bại đăng nhập với nhiều User-Agent khác nhau trong thời gian ngắn, công cụ nhồi thông tin đổi UA để né nhận diện.",
+    description=(
+        "Cùng một IP đăng nhập thất bại với nhiều User-Agent khác nhau trong thời gian ngắn. Công cụ nhồi thông tin hay đổi User-Agent để "
+        "né nhận diện."
+    ),
     params=(
         Param("window_s", 600, "độ dài cửa sổ", "giây", 10, 86_400),
         Param("min_distinct_ua", 5, "số User-Agent khác nhau tối thiểu", "UA", 2, 1000),
@@ -106,7 +112,10 @@ def ua_rotation(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="medium",
     techniques=("T1110",),
-    description="Các lần đăng nhập SAI gần nhất từ một IP cách nhau đều đặn và dày (độ lệch chuẩn nhỏ so với trung bình), con người không gõ đều đến vậy.",
+    description=(
+        "Các lần đăng nhập sai gần nhất từ một IP cách nhau đều đặn và dày (độ lệch chuẩn nhỏ so với trung bình). Con người không gõ đều "
+        "đến vậy."
+    ),
     params=(
         Param("samples", 10, "số lần sai gần nhất dùng để đo nhịp", "lần", 5, 100),
         Param("max_mean_interval_s", 30.0, "khoảng cách trung bình tối đa giữa hai lần (chậm hơn thì không tính là dồn dập)", "giây", 0.0, 3600.0),
@@ -142,8 +151,8 @@ def regular_rhythm(ctx: RuleContext) -> Finding | None:
     severity="medium",
     techniques=("T1078",),
     description=(
-        "Một tài khoản đăng nhập thành công nhiều lần trong vài phút, thông tin đăng nhập đang bị một công cụ tự động dùng (lấy phiên, cào dữ liệu, "
-        "kiểm tra tài khoản đã đánh cắp) hoặc bị chia cho nhiều người dùng cùng lúc."
+        "Một tài khoản đăng nhập thành công nhiều lần trong vài phút: thông tin đăng nhập có thể đang bị công cụ tự động dùng (lấy phiên, "
+        "cào dữ liệu, kiểm tra tài khoản đã đánh cắp) hoặc bị chia cho nhiều người dùng cùng lúc."
     ),
     params=(
         Param("window_s", 600, "độ dài cửa sổ", "giây", 60, _DAY),

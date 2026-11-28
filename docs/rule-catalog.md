@@ -107,7 +107,7 @@ Nhiều lần đăng nhập sai vào cùng một tên đăng nhập trong thời
 
 #### <a id="credential_stuffing"></a>`credential_stuffing` — Nhồi thông tin đăng nhập
 
-Một IP (hoặc một nhà mạng/ASN) thử nhiều tên đăng nhập khác NHAU với nhiều lần sai trong thời gian ngắn, dùng danh sách tài khoản/mật khẩu bị lộ. So với luật gốc: thêm phạm vi ASN (botnet xoay IP trong cùng nhà mạng), nới ngưỡng một nửa khi thấy xoay User-Agent, và bỏ qua khi tỉ lệ thành công cao (nhiều người dùng thật sau cùng một cổng NAT).
+Một IP (hoặc một nhà mạng/ASN) thử nhiều tên đăng nhập khác nhau với nhiều lần sai trong thời gian ngắn, thường dùng danh sách tài khoản/mật khẩu bị lộ. Luật xét cả phạm vi nhà mạng (botnet xoay IP trong cùng nhà mạng), nới ngưỡng một nửa khi thấy xoay User-Agent, và bỏ qua khi tỉ lệ thành công cao (nhiều người dùng thật sau cùng một cổng NAT).
 
 - **Mức nghiêm trọng:** cao · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu) · **hành động tối thiểu:** `alert` (cảnh báo)
 - **MITRE ATT&CK:** T1110.004 (Brute Force: Credential Stuffing)
@@ -127,7 +127,7 @@ Một IP (hoặc một nhà mạng/ASN) thử nhiều tên đăng nhập khác N
 
 #### <a id="password_spray_slow"></a>`password_spray_slow` — Rải mật khẩu chậm
 
-Một IP (hoặc ASN) thử nhiều tài khoản nhưng mỗi tài khoản chỉ vài lần, trải dài hàng giờ, một hai mật khẩu phổ biến rải khắp danh sách để né ngưỡng theo tài khoản và theo thời gian ngắn. Không báo khi tốc độ đã đủ nhanh để `credential_stuffing` xử lý.
+Một IP (hoặc ASN) thử nhiều tài khoản nhưng mỗi tài khoản chỉ vài lần, trải dài hàng giờ: một hai mật khẩu phổ biến được rải khắp danh sách để né ngưỡng theo tài khoản và theo thời gian ngắn. Không báo khi tốc độ đã đủ nhanh để luật nhồi thông tin đăng nhập xử lý.
 
 - **Mức nghiêm trọng:** cao · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu) · **hành động tối thiểu:** `alert` (cảnh báo)
 - **MITRE ATT&CK:** T1110.003 (Brute Force: Password Spraying)
@@ -188,7 +188,7 @@ Một IP thử nhiều tên đăng nhập không tồn tại, dò xem tài kho�
 
 #### <a id="otp_guessing"></a>`otp_guessing` — Đoán mã OTP liên tục
 
-Một tài khoản nhập SAI mã xác thực thêm (OTP) nhiều lần, qua nhiều lượt đăng nhập, người đang có mật khẩu đúng nhưng không có mã: mật khẩu gần như chắc chắn đã lộ.
+Một tài khoản nhập sai mã xác thực thêm (OTP) nhiều lần, qua nhiều lượt đăng nhập. Người này có mật khẩu đúng nhưng không có mã, nên mật khẩu gần như chắc chắn đã lộ.
 
 - **Mức nghiêm trọng:** cao · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu) · **hành động tối thiểu:** `lock` (khoá tạm)
 - **MITRE ATT&CK:** T1110 (Brute Force)
@@ -216,7 +216,7 @@ Nhiều lần thử vào một tài khoản (hoặc từ một IP) trong lúc n�
 
 #### <a id="multi_account_success"></a>`multi_account_success` — Một IP đăng nhập thành công vào nhiều tài khoản
 
-Một IP đăng nhập thành công vào nhiều tài khoản khác nhau trong thời gian ngắn, mỗi tài khoản đều từ IP và thiết bị chưa từng dùng, kẻ đã có danh sách mật khẩu đúng (sau nhồi thông tin) đang vào từng tài khoản.
+Một IP đăng nhập thành công vào nhiều tài khoản khác nhau trong thời gian ngắn, tài khoản nào cũng từ IP và thiết bị chưa từng dùng: dấu hiệu kẻ đã có danh sách mật khẩu đúng (sau nhồi thông tin) đang vào từng tài khoản.
 
 - **Mức nghiêm trọng:** cao · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu)
 - **MITRE ATT&CK:** T1078 (Valid Accounts), T1110.004 (Brute Force: Credential Stuffing)
@@ -241,7 +241,7 @@ User-Agent được thư viện phân tích UA nhận là bot/trình thu thập 
 
 #### <a id="scripted_client"></a>`scripted_client` — Client kịch bản / công cụ
 
-User-Agent thuộc công cụ HTTP/dò quét (curl, python-requests, Hydra, trình duyệt không đầu...) hoặc thiếu hẳn, trình duyệt thật luôn gửi User-Agent.
+User-Agent thuộc công cụ HTTP/dò quét (curl, python-requests, Hydra, trình duyệt không đầu...) hoặc thiếu hẳn (trình duyệt thật luôn gửi User-Agent).
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu)
 - **MITRE ATT&CK:** T1110 (Brute Force)
@@ -255,7 +255,7 @@ User-Agent thuộc công cụ HTTP/dò quét (curl, python-requests, Hydra, trì
 
 #### <a id="ua_rotation"></a>`ua_rotation` — Xoay User-Agent
 
-Cùng một IP thất bại đăng nhập với nhiều User-Agent khác nhau trong thời gian ngắn, công cụ nhồi thông tin đổi UA để né nhận diện.
+Cùng một IP đăng nhập thất bại với nhiều User-Agent khác nhau trong thời gian ngắn. Công cụ nhồi thông tin hay đổi User-Agent để né nhận diện.
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu)
 - **MITRE ATT&CK:** T1110.004 (Brute Force: Credential Stuffing)
@@ -270,7 +270,7 @@ Cùng một IP thất bại đăng nhập với nhiều User-Agent khác nhau tr
 
 #### <a id="regular_rhythm"></a>`regular_rhythm` — Nhịp thử đều như máy
 
-Các lần đăng nhập SAI gần nhất từ một IP cách nhau đều đặn và dày (độ lệch chuẩn nhỏ so với trung bình), con người không gõ đều đến vậy.
+Các lần đăng nhập sai gần nhất từ một IP cách nhau đều đặn và dày (độ lệch chuẩn nhỏ so với trung bình). Con người không gõ đều đến vậy.
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** shadow (bằng chứng, không tự ép hành động)
 - **MITRE ATT&CK:** T1110 (Brute Force)
@@ -285,7 +285,7 @@ Các lần đăng nhập SAI gần nhất từ một IP cách nhau đều đặn
 
 #### <a id="success_burst"></a>`success_burst` — Đăng nhập thành công dồn dập
 
-Một tài khoản đăng nhập thành công nhiều lần trong vài phút, thông tin đăng nhập đang bị một công cụ tự động dùng (lấy phiên, cào dữ liệu, kiểm tra tài khoản đã đánh cắp) hoặc bị chia cho nhiều người dùng cùng lúc.
+Một tài khoản đăng nhập thành công nhiều lần trong vài phút: thông tin đăng nhập có thể đang bị công cụ tự động dùng (lấy phiên, cào dữ liệu, kiểm tra tài khoản đã đánh cắp) hoặc bị chia cho nhiều người dùng cùng lúc.
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu)
 - **MITRE ATT&CK:** T1078 (Valid Accounts)
@@ -310,7 +310,7 @@ IP nguồn nằm trong danh sách exit node chính thức của Tor Project, lư
 
 #### <a id="datacenter_ip"></a>`datacenter_ip` — Đăng nhập từ dải IP datacenter
 
-IP nguồn thuộc dải của nhà cung cấp hosting/đám mây, người dùng thật hiếm khi đăng nhập từ máy chủ; kẻ tấn công thuê VPS/proxy thì thường.
+IP nguồn thuộc dải của nhà cung cấp hosting/đám mây. Người dùng thật hiếm khi đăng nhập từ máy chủ, còn kẻ tấn công thì hay thuê VPS/proxy.
 
 - **Mức nghiêm trọng:** thấp · **chế độ mặc định:** shadow (bằng chứng, không tự ép hành động)
 - **MITRE ATT&CK:** T1090.002 (Proxy: External Proxy)
@@ -337,7 +337,7 @@ IP, dải CIDR, ASN hoặc tên đăng nhập của lần thử nằm trong bloc
 
 #### <a id="anonymizer_new_device"></a>`anonymizer_new_device` — Đăng nhập qua Tor/VPN/datacenter bằng thiết bị lạ
 
-IP nguồn thuộc Tor, VPN thương mại hoặc datacenter và thiết bị (User-Agent) chưa từng đăng nhập thành công vào tài khoản (đã có lịch sử) kẻ có mật khẩu giấu nguồn bằng hạ tầng thuê; người dùng VPN thật thường dùng máy của chính mình.
+IP nguồn thuộc Tor, VPN thương mại hoặc datacenter và thiết bị (User-Agent) chưa từng đăng nhập thành công vào tài khoản (đã có lịch sử). Kẻ có mật khẩu thường giấu nguồn bằng hạ tầng thuê, còn người dùng VPN thật thường dùng máy của chính mình.
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu) · **hành động tối thiểu:** `step_up` (xác thực thêm)
 - **MITRE ATT&CK:** T1090 (Proxy), T1078 (Valid Accounts)
@@ -361,7 +361,7 @@ Hai lần đăng nhập liên tiếp của một tài khoản cách nhau quá xa
 
 #### <a id="multi_context_simultaneous"></a>`multi_context_simultaneous` — Đăng nhập cùng lúc từ nhiều quốc gia
 
-Một tài khoản có đăng nhập thành công từ hai quốc gia khác nhau trong vài phút, hai phiên song song không thể cùng một người. Bổ sung cho `impossible_travel` khi thiếu toạ độ.
+Một tài khoản có đăng nhập thành công từ hai quốc gia khác nhau trong vài phút; hai phiên song song như vậy không thể là cùng một người. Bổ sung cho luật di chuyển bất khả thi khi thiếu toạ độ.
 
 - **Mức nghiêm trọng:** cao · **chế độ mặc định:** enforce (bằng chứng + được ép hành động tối thiểu)
 - **MITRE ATT&CK:** T1078 (Valid Accounts)
@@ -375,7 +375,7 @@ Một tài khoản có đăng nhập thành công từ hai quốc gia khác nhau
 
 #### <a id="country_hop"></a>`country_hop` — Tài khoản bị thử từ nhiều quốc gia
 
-Một tên đăng nhập bị thử (thành công hoặc thất bại) từ nhiều quốc gia khác nhau trong 24 giờ, proxy xoay vòng theo nước hoặc botnet toàn cầu.
+Một tên đăng nhập bị thử (thành công hoặc thất bại) từ nhiều quốc gia khác nhau trong 24 giờ, dấu hiệu của proxy xoay vòng theo nước hoặc botnet toàn cầu.
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** shadow (bằng chứng, không tự ép hành động)
 - **MITRE ATT&CK:** T1078 (Valid Accounts), T1090 (Proxy)
@@ -403,7 +403,7 @@ Tài khoản không có lần đăng nhập thành công nào trong nhiều thá
 
 #### <a id="rare_network_login"></a>`rare_network_login` — Đăng nhập từ nhà mạng cực hiếm
 
-Đăng nhập thành công từ một ASN mà tỉ lệ đăng nhập thành công của cả hệ thống từ ASN đó cực nhỏ (hoặc chưa từng có), nhà mạng lạ so với mọi người dùng khác.
+Đăng nhập thành công từ một ASN mà tỉ lệ đăng nhập thành công của cả hệ thống từ ASN đó cực nhỏ (hoặc chưa từng có), tức là nhà mạng lạ so với mọi người dùng khác.
 
 - **Mức nghiêm trọng:** trung bình · **chế độ mặc định:** shadow (bằng chứng, không tự ép hành động)
 - **MITRE ATT&CK:** T1078 (Valid Accounts)

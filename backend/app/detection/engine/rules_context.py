@@ -62,7 +62,10 @@ def impossible_travel(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="high",
     techniques=("T1078",),
-    description="Một tài khoản có đăng nhập thành công từ hai quốc gia khác nhau trong vài phút, hai phiên song song không thể cùng một người. Bổ sung cho `impossible_travel` khi thiếu toạ độ.",
+    description=(
+        "Một tài khoản có đăng nhập thành công từ hai quốc gia khác nhau trong vài phút; hai phiên song song như vậy không thể là cùng một "
+        "người. Bổ sung cho luật di chuyển bất khả thi khi thiếu toạ độ."
+    ),
     params=(
         Param("window_s", 600, "độ dài cửa sổ", "giây", 10, _DAY),
         Param("min_countries", 2, "số quốc gia khác nhau tối thiểu", "nước", 2, 50),
@@ -90,7 +93,10 @@ def multi_context_simultaneous(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="medium",
     techniques=("T1078", "T1090"),
-    description="Một tên đăng nhập bị thử (thành công hoặc thất bại) từ nhiều quốc gia khác nhau trong 24 giờ, proxy xoay vòng theo nước hoặc botnet toàn cầu.",
+    description=(
+        "Một tên đăng nhập bị thử (thành công hoặc thất bại) từ nhiều quốc gia khác nhau trong 24 giờ, dấu hiệu của proxy xoay vòng theo "
+        "nước hoặc botnet toàn cầu."
+    ),
     params=(
         Param("window_s", _DAY, "độ dài cửa sổ", "giây", 600, 7 * _DAY),
         Param("min_countries", 3, "số quốc gia khác nhau tối thiểu", "nước", 2, 50),
@@ -148,7 +154,10 @@ def dormant_account_login(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="medium",
     techniques=("T1078",),
-    description="Đăng nhập thành công từ một ASN mà tỉ lệ đăng nhập thành công của cả hệ thống từ ASN đó cực nhỏ (hoặc chưa từng có), nhà mạng lạ so với mọi người dùng khác.",
+    description=(
+        "Đăng nhập thành công từ một ASN mà tỉ lệ đăng nhập thành công của cả hệ thống từ ASN đó cực nhỏ (hoặc chưa từng có), tức là nhà "
+        "mạng lạ so với mọi người dùng khác."
+    ),
     params=(
         Param("max_share", 2e-5, "tỉ lệ đăng nhập thành công của cả hệ thống từ ASN này (bằng hoặc thấp hơn thì báo)", "", 0.0, 0.01),
         Param("min_total", 20_000, "số đăng nhập thành công toàn hệ thống tối thiểu trước khi luật có hiệu lực (thống kê quá ít thì ASN nào cũng 'hiếm')", "lần", 100, 100_000_000),

@@ -122,7 +122,7 @@ P                  = noisy-OR( P(luật), P(danh tiếng), P(ML) );   điểm = 
 | Người dùng hợp lệ (3.846 lần thử, gồm ca khó) | 27,1% bị cảnh báo (chỉ quản trị viên thấy), 1,35% bị đòi OTP/khoá | [`combined-rules.md`](combined-rules.md) |
 | Log thật LANL (tấn công thật của red team) | AUC user-ngày 0,873; xem 200 người/ngày bắt 12,6% | [`lanl-validation.md`](lanl-validation.md) |
 | Độ trễ `/login` | trung vị 311 ms (bcrypt ~210 ms), 10 đồng thời p95 791 ms; soak 60 phút 0 lỗi | [`acceptance-mr34.md`](acceptance-mr34.md) |
-| Kiểm thử | 916 test, phủ mã chạy thật `app/` 96–98% | [`acceptance-mr34.md`](acceptance-mr34.md) |
+| Kiểm thử | 917 test, phủ mã chạy thật `app/` 96–98% | [`acceptance-mr34.md`](acceptance-mr34.md) |
 
 ## 6. Giới hạn đã biết
 

@@ -39,7 +39,10 @@ def tor_exit(ctx: RuleContext) -> Finding | None:
     category=CATEGORY,
     severity="low",
     techniques=("T1090.002",),
-    description="IP nguồn thuộc dải của nhà cung cấp hosting/đám mây, người dùng thật hiếm khi đăng nhập từ máy chủ; kẻ tấn công thuê VPS/proxy thì thường.",
+    description=(
+        "IP nguồn thuộc dải của nhà cung cấp hosting/đám mây. Người dùng thật hiếm khi đăng nhập từ máy chủ, còn kẻ tấn công thì hay thuê "
+        "VPS/proxy."
+    ),
     needs=("datacenter_list",),
     default_mode="shadow",
     notes="Danh sách cộng đồng (X4BNet lists_vpn) không đầy đủ và báo nhầm với VPN/đám mây của chính người dùng (làm việc từ xa); chế độ shadow đến khi đo được tỉ lệ báo nhầm trên log thật.",
@@ -99,8 +102,8 @@ def blocklist_hit(ctx: RuleContext) -> Finding | None:
     severity="medium",
     techniques=("T1090", "T1078"),
     description=(
-        "IP nguồn thuộc Tor, VPN thương mại hoặc datacenter và thiết bị (User-Agent) chưa từng đăng nhập thành công vào tài khoản (đã có lịch sử) "
-        "kẻ có mật khẩu giấu nguồn bằng hạ tầng thuê; người dùng VPN thật thường dùng máy của chính mình."
+        "IP nguồn thuộc Tor, VPN thương mại hoặc datacenter và thiết bị (User-Agent) chưa từng đăng nhập thành công vào tài khoản (đã có "
+        "lịch sử). Kẻ có mật khẩu thường giấu nguồn bằng hạ tầng thuê, còn người dùng VPN thật thường dùng máy của chính mình."
     ),
     needs=("account", "user_agent"),
     min_action="step_up",

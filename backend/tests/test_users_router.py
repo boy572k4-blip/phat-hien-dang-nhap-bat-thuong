@@ -53,6 +53,7 @@ def test_assembles_timeline_alerts_devices_locations_and_risk_profile(client, db
     assert len(body["timeline"]) == 1 and body["timeline"][0]["id"] == event.id
     assert len(body["alerts"]) == 1 and body["alerts"][0]["severity"] == "high"
     assert len(body["known_devices"]) == 1 and body["known_devices"][0]["device_fingerprint"] == "fp1"
+    assert body["known_devices"][0]["label"] == "Chrome"  # chuỗi không nhận ra được thì giữ nguyên văn
     assert len(body["known_locations"]) == 1 and body["known_locations"][0]["country"] == "VN"
     assert body["risk_profile"] == {"threshold_delta": 8.0, "feedback_count": 3, "false_positive_count": 2}
     group = hybrid_runtime.get_engine().profile.bands
@@ -92,3 +93,14 @@ def test_timeline_is_capped_and_most_recent_first(client, db_session):
     body = response.json()
     assert len(body["timeline"]) == TIMELINE_LIMIT
     assert body["timeline"][0]["created_at"] > body["timeline"][1]["created_at"]
+
+
+def test_known_devices_get_a_readable_label():
+    from app.utils.device import describe_device
+
+    chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+    assert describe_device(chrome) == "Chrome 120 · Windows 10 · máy tính"
+    assert describe_device(iphone) == "Mobile Safari 17 · iOS 17.0 · di động"
+    assert describe_device("synthetic-seed-script/1.0") == "synthetic-seed-script/1.0"
+    assert describe_device(None) == "Không rõ thiết bị"
