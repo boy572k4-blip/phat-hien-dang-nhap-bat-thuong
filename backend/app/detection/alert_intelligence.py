@@ -299,27 +299,36 @@ class Incident:
 # -------------------------------------------------------------------------------------------------------- message
 
 
+ACTION_VI = {"allow": "cho qua", "alert": "cảnh báo", "step_up": "xác thực thêm (OTP)", "lock": "khoá"}
+
+
+def action_vi(action: str) -> str:
+    return ACTION_VI.get(action, action)
+
+
+def format_reasons(contributions: Iterable[Contribution], limit: int = 3) -> str:
+    """Top lý do dạng "lý do (57%); lý do (35%)". Bỏ dấu chấm cuối của thông điệp luật để không thành "...). (57%)"."""
+    return "; ".join(f"{c.label.rstrip(' .')} ({c.weight:.0%})" for c in list(contributions)[:limit])
+
+
 def build_alert_message(
     risk_result: RiskResult | Incident, *, novelty_facts: list[NoveltyFact], family: str | None, confidence: float | None, occurrence_count: int = 1
 ) -> str:
-    """Câu tiếng Việt cho `Alert.message`. D4 (quyết định cùng người dùng ở MR13): vẫn TOP-3 lý do như message
-    `hybrid_risk` hiện có (MR12) — KHÔNG rút xuống top-2. Thêm nhiều nhất MỘT khía cạnh mới lạ (khía cạnh đầu theo
-    `_NOVELTY_PRIORITY`, nói cả 3 thì quá dài cho danh sách cảnh báo — xem docstring `NoveltyFact`) và tên họ tấn công
-    GỢI Ý kèm %, LUÔN kèm chữ "gợi ý" (không bao giờ khẳng định chắc chắn). Nhận một lần thử (`RiskResult`) hoặc cả sự cố
-    (`Incident`, MR23: điểm cao nhất, hành động nặng nhất, bằng chứng gộp của mọi lần thử)."""
-    reasons = "; ".join(f"{c.label} ({c.weight:.0%})" for c in risk_result.contributions[:3])
-    parts = [f"Hybrid risk engine: điểm {risk_result.score}/100, đề xuất '{risk_result.action}' — {reasons}."]
+    """Câu tiếng Việt cho `Alert.message`: điểm và hành động, top-3 lý do, luật nào yêu cầu mức tối thiểu (nếu hành động
+    đến từ luật chứ không từ điểm), nhiều nhất một khía cạnh mới lạ, loại tấn công gợi ý và số lần thử của sự cố. Nhận
+    một lần thử (`RiskResult`) hoặc cả sự cố (`Incident`: điểm cao nhất, hành động nặng nhất, bằng chứng gộp)."""
+    action = action_vi(risk_result.action)
+    parts = [f"Điểm {risk_result.score}/100, {action}. Lý do: {format_reasons(risk_result.contributions)}."]
     if risk_result.overridden_by is not None:
-        # MR21: hành động đến từ "hành động tối thiểu" của một luật xác định, không phải từ điểm — luật đó có thể có trọng
-        # số thấp (không lọt top-3 ở trên) nên phải nói rõ, nếu không người đọc không biết vì sao lại là mức này.
+        # Luật xác định có thể có trọng số thấp (không lọt top-3 ở trên) nên phải nói rõ vì sao lại là mức này.
         spec = REGISTRY.get(risk_result.overridden_by)
         title = spec.title if spec is not None else risk_result.overridden_by
-        parts.append(f"Mức '{risk_result.action}' là hành động tối thiểu của luật \"{title}\".")
+        parts.append(f"Luật \"{title}\" yêu cầu tối thiểu mức {action}.")
     if novelty_facts:
         parts.append(novelty_facts[0].text[0].upper() + novelty_facts[0].text[1:] + ".")
     if family:
         conf_text = f" ({confidence:.0%})" if confidence is not None else ""
-        parts.append(f"Họ tấn công gợi ý: {family}{conf_text}.")
+        parts.append(f"Loại tấn công (gợi ý): {family}{conf_text}.")
     if occurrence_count > 1:
-        parts.append(f"Sự cố gồm {occurrence_count} lần thử, mỗi lần cách lần trước không quá {int(DEDUP_WINDOW.total_seconds() // 60)} phút.")
+        parts.append(f"Gồm {occurrence_count} lần thử, cách nhau không quá {int(DEDUP_WINDOW.total_seconds() // 60)} phút.")
     return " ".join(parts)

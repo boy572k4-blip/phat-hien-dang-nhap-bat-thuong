@@ -59,7 +59,7 @@ def test_the_e2e_tc1_attack_is_exactly_one_alert_listing_all_its_evidence(db_ses
     assert {"brute_force", "success_after_failures"} <= set(alert.explanation["evidence"])
     assert alert.explanation["evidence"]["success_after_failures"]["fails_before"] == 5
     assert alert.rule_id == "success_after_failures"  # luật đã ép hành động nặng nhất
-    assert "Sự cố gồm 2 lần thử" in alert.message
+    assert "Gồm 2 lần thử" in alert.message
     assert db_session.query(ResponseAction).filter(ResponseAction.action == "step_up").count() == 1
     AlertOut.model_validate(alert)  # API trả được nguyên cảnh báo (không còn `alert_type`)
 

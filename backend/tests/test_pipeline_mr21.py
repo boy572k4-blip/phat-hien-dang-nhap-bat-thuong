@@ -57,7 +57,7 @@ def test_five_failures_in_five_minutes_alert_through_the_brute_force_min_action(
     (alert,) = _hybrid_alerts(db_session)
     assert alert.rule_id == "brute_force" and alert.explanation["forced_by"] == "brute_force"
     assert alert.risk_score == _bands().alert_at  # bằng chứng 5% -> điểm hiển thị nâng lên đúng ngưỡng cảnh báo
-    assert "hành động tối thiểu" in alert.message  # một cảnh báo duy nhất: không còn alert tầng 1/tầng 2 riêng
+    assert "yêu cầu tối thiểu mức cảnh báo" in alert.message  # một cảnh báo duy nhất: không còn alert tầng 1/tầng 2 riêng
 
 
 def test_the_same_failures_spread_over_half_an_hour_stay_below_the_five_minute_window(db_session):

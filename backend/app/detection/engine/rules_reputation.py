@@ -30,7 +30,7 @@ def tor_exit(ctx: RuleContext) -> Finding | None:
     a = ctx.attempt
     if not ctx.intel.is_tor(a.ip):
         return None
-    return Finding(f"IP {a.ip} là Tor exit node (đăng nhập {_outcome(a.success)}).", {"ip": a.ip, "list": "tor"})
+    return Finding(f"IP {a.ip} là nút thoát của mạng Tor (đăng nhập {_outcome(a.success)}).", {"ip": a.ip, "list": "tor"})
 
 
 @rule(
@@ -48,7 +48,7 @@ def datacenter_ip(ctx: RuleContext) -> Finding | None:
     a = ctx.attempt
     if not ctx.intel.in_datacenter(a.ip):
         return None
-    return Finding(f"IP {a.ip} thuộc dải datacenter/hosting (đăng nhập {_outcome(a.success)}).", {"ip": a.ip, "list": "datacenter"})
+    return Finding(f"IP {a.ip} thuộc dải máy chủ thuê/datacenter (đăng nhập {_outcome(a.success)}).", {"ip": a.ip, "list": "datacenter"})
 
 
 @rule(

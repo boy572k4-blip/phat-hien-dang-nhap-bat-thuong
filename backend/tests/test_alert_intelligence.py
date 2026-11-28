@@ -199,7 +199,7 @@ def test_message_keeps_top_3_reasons_adds_one_novelty_fact_and_the_suggested_fam
     assert "trong blocklist (90%)" in message and "dò mật khẩu (30%)" in message and "mô hình học máy (20%)" in message
     assert "UA bot" not in message
     assert "Lần đầu quốc gia này (RU), trước đó dùng VN 41 lần." in message
-    assert "Họ tấn công gợi ý: Danh tiếng hạ tầng (90%)." in message
+    assert "Loại tấn công (gợi ý): Danh tiếng hạ tầng (90%)." in message
 
 
 def test_message_mentions_repeat_count_only_when_deduped():
@@ -207,8 +207,19 @@ def test_message_mentions_repeat_count_only_when_deduped():
     message_repeat = build_alert_message(
         _risk_result([Contribution("blocklist_hit", "x", 0.9, "reputation")]), novelty_facts=[], family="Danh tiếng hạ tầng", confidence=0.9, occurrence_count=4,
     )
-    assert "Sự cố gồm" not in message_first
-    assert "Sự cố gồm 4 lần thử, mỗi lần cách lần trước không quá 15 phút." in message_repeat
+    assert "lần thử, cách nhau" not in message_first
+    assert "Gồm 4 lần thử, cách nhau không quá 15 phút." in message_repeat
+
+
+def test_message_states_score_and_action_in_vietnamese_without_double_periods():
+    """Không lộ mã hành động tiếng Anh ('alert', 'lock'); thông điệp luật kết thúc bằng dấu chấm không thành "...). (57%)"."""
+    message = build_alert_message(
+        _risk_result([Contribution("username_enumeration", "IP 1.2.3.4 thử 8 tên không tồn tại (ngưỡng 8).", 0.57, "rule")]),
+        novelty_facts=[], family=None, confidence=None,
+    )
+    assert message.startswith("Điểm ")
+    assert "Lý do: IP 1.2.3.4 thử 8 tên không tồn tại (ngưỡng 8) (57%)." in message
+    assert "'alert'" not in message and "'lock'" not in message and "Hybrid" not in message
 
 
 # ------------------------------------------------------------------------------------------- sự cố (MR23)

@@ -95,7 +95,7 @@ def ua_rotation(ctx: RuleContext) -> Finding | None:
     if agents < p.min_distinct_ua:
         return None
     return Finding(
-        f"IP {a.ip} đổi {agents} User-Agent khác nhau trong {fails} lần sai/{window_text(p.window_s)} (xoay UA để né nhận diện).",
+        f"IP {a.ip} dùng {agents} trình duyệt (User-Agent) khác nhau trong {fails} lần sai/{window_text(p.window_s)}, đổi trình duyệt để né nhận diện.",
         {"ip": a.ip, "distinct_user_agents": agents, "fails": fails, "window_s": p.window_s},
     )
 

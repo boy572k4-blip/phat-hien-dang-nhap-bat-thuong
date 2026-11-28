@@ -41,9 +41,10 @@ from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.detection import alert_intelligence, hybrid_runtime, ml_model, perf
 from app.detection.adaptive_threshold import apply_delta
-from app.detection.alert_intelligence import DEDUP_WINDOW, Incident
+from app.detection.alert_intelligence import DEDUP_WINDOW, Incident, action_vi, format_reasons
 from app.detection.baseline import record_known_device_if_new, record_known_location_if_new, update_baseline_after_successful_login
 from app.detection.campaign_correlation import LIVE_CAMPAIGN_WINDOW
+from app.detection.engine.registry import REGISTRY
 from app.detection.engine.types import Evaluation
 from app.detection.geoip import lookup_asn, lookup_ip
 from app.detection.hybrid import GEO_LABEL, RiskResult
@@ -250,12 +251,13 @@ def _raise_incident(
 def _respond(db: Session, *, event: LoginEvent, alert: Alert, risk: RiskResult, username: str, ip: str) -> None:
     """Đề xuất step_up/lock (MR12) và THỰC THI ngay lock (MR16) — `step_up` do `auth.py` thực thi vì phải trả OTP trong
     chính response HTTP. Chỉ gọi khi sự cố mới hoặc hành động vừa TĂNG — không lặp lại đúng đề xuất cũ mỗi lần trùng."""
-    reasons = "; ".join(f"{c.label} ({c.weight:.0%})" for c in risk.contributions[:3])
-    if risk.overridden_by is not None:  # MR21: nói rõ hành động đến từ luật xác định, không phải từ điểm
-        reasons = f"luật {risk.overridden_by} ép mức tối thiểu '{risk.action}'; {reasons}"
+    reasons = format_reasons(risk.contributions)
+    if risk.overridden_by is not None:  # nói rõ hành động đến từ luật xác định, không phải từ điểm
+        spec = REGISTRY.get(risk.overridden_by)
+        reasons = f"luật \"{spec.title if spec is not None else risk.overridden_by}\" yêu cầu tối thiểu mức {action_vi(risk.action)}; {reasons}"
     response_action = ResponseAction(
         login_event_id=event.id, alert_id=alert.id, user_id=event.user_id, action=risk.action,
-        reason=f"Hybrid risk engine đề xuất (điểm {risk.score}/100): {reasons}.",
+        reason=f"Điểm {risk.score}/100, {action_vi(risk.action)}. Lý do: {reasons}.",
     )
     db.add(response_action)
     db.flush()
@@ -273,7 +275,7 @@ def _respond(db: Session, *, event: LoginEvent, alert: Alert, risk: RiskResult, 
             # MR20: một lần thử ĐỒNG THỜI khác có thể vừa chèn đúng mục này — chèn trong SAVEPOINT, trùng thì dùng mục kia.
             try:
                 with db.begin_nested():
-                    block_entry = BlocklistEntry(kind=kind, value=value, reason=f"Tự động khoá — {reasons}.", added_by="system", expires_at=new_expiry)
+                    block_entry = BlocklistEntry(kind=kind, value=value, reason=f"Tự động khoá. Lý do: {reasons}.", added_by="system", expires_at=new_expiry)
                     db.add(block_entry)
             except IntegrityError:
                 block_entry = db.query(BlocklistEntry).filter(BlocklistEntry.kind == kind, BlocklistEntry.value == value).one()

@@ -162,7 +162,7 @@ export default function AlertListPanel({ latestAlert }) {
                     <ul>
                       {evidence.map((c) => (
                         <li key={c.source}>
-                          {c.label}: {Math.round(c.weight * 100)}% <span className="alert-list__evidence-group">({evidenceGroupLabel(c.group)})</span>
+                          {c.label.replace(/[.\s]+$/, "")}: {Math.round(c.weight * 100)}% <span className="alert-list__evidence-group">({evidenceGroupLabel(c.group)})</span>
                         </li>
                       ))}
                     </ul>

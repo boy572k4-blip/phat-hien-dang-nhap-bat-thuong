@@ -79,7 +79,7 @@ def test_a_burst_from_a_blocklisted_ip_is_deduped_into_one_alert_not_five(db_ses
     # BASE của kịch bản) đến từ hai "đồng hồ" khác nhau — so `last_seen_at` với chính mốc thời gian kịch bản, không
     # phải với created_at (cùng bẫy đã ghi nhận ở MR12: "test boundary bug, không phải lỗi module").
     assert ensure_utc(alert.last_seen_at) == BASE + timedelta(seconds=4 * 30)
-    assert "Sự cố gồm 5 lần thử" in alert.message
+    assert "Gồm 5 lần thử" in alert.message
 
     # "action" không đổi (lock -> lock không phải leo thang) mỗi lần trùng -> chỉ 1 response_action/audit_log, không phải 5.
     assert db_session.query(ResponseAction).count() == 1

@@ -31,14 +31,15 @@ logger = logging.getLogger("ml_model")
 # Tên tiếng Việt dễ hiểu cho từng đặc trưng — dùng khi giải thích (explain()).
 # hour_sin/hour_cos cố tình KHÔNG có trong bảng này: chỉ là mã hoá lượng
 # giác của giờ, một mình chúng không có ý nghĩa để báo cho admin đọc.
-_FEATURE_LABELS_VI = {
-    "day_of_week": "thứ trong tuần",
-    "hour_deviation_from_avg": "lệch giờ quen thuộc",
-    "is_new_location": "vị trí mới",
-    "is_new_device": "thiết bị mới",
-    "minutes_since_last_login": "khoảng cách lần đăng nhập trước",
-    "logins_last_24h": "tần suất đăng nhập 24h",
-    "distance_km_from_home": "khoảng cách xa nhà",
+# Cách nói khi đặc trưng cao hơn / thấp hơn mức bình thường đã học.
+_FEATURE_PHRASES_VI = {
+    "day_of_week": ("ngày trong tuần ít gặp", "ngày trong tuần ít gặp"),
+    "hour_deviation_from_avg": ("lệch giờ quen", "đúng giờ quen"),
+    "is_new_location": ("vị trí mới", "vị trí quen"),
+    "is_new_device": ("thiết bị mới", "thiết bị quen"),
+    "minutes_since_last_login": ("lâu không đăng nhập", "vừa đăng nhập gần đây"),
+    "logins_last_24h": ("đăng nhập nhiều trong 24 giờ", "ít đăng nhập trong 24 giờ"),
+    "distance_km_from_home": ("khoảng cách xa nơi quen", "gần nơi quen"),
 }
 
 _ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "ml", "artifacts")
@@ -146,7 +147,7 @@ def explain(features: dict, top_n: int = 3) -> str:
         stds = _meta["feature_std"]
         deviations = []
         for i, name in enumerate(FEATURE_NAMES):
-            if name not in _FEATURE_LABELS_VI:
+            if name not in _FEATURE_PHRASES_VI:
                 continue
             std = stds[i] if stds[i] > 1e-6 else 1.0
             z = (features[name] - means[i]) / std
@@ -159,8 +160,8 @@ def explain(features: dict, top_n: int = 3) -> str:
         for _abs_z, z, name in top:
             if abs(z) < 0.5:
                 continue  # gần mức trung bình, không đáng nhắc tới
-            arrow = "↑" if z > 0 else "↓"
-            parts.append(f"{_FEATURE_LABELS_VI[name]} {arrow}")
+            high, low = _FEATURE_PHRASES_VI[name]
+            parts.append(high if z > 0 else low)
 
         if not parts:
             return "không có yếu tố nổi bật"
