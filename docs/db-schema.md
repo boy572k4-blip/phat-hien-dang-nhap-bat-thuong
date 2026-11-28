@@ -54,6 +54,10 @@ Index: `(user_id, created_at)` kết hợp, và riêng `ip_address`, đúng yêu
 
 Hồ sơ hành vi "bình thường" theo user. Quan hệ 1-1 với `users`.
 
+Ba bảng `user_baseline`, `known_devices`, `known_locations` chỉ được bổ sung từ lần đăng nhập thật sự vào được: được cho
+qua (`allow`/`alert`), hoặc phải xác thực thêm (`step_up`) và đã nhập đúng mã OTP. Lần đúng mật khẩu nhưng bị khoá (`lock`)
+không được ghi, để máy của người đoán trúng mật khẩu không trở thành "thiết bị quen".
+
 | Cột | Kiểu | Ghi chú |
 |---|---|---|
 | user_id | INTEGER PK, FK → users.id | |

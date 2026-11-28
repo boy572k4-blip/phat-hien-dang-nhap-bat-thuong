@@ -42,7 +42,7 @@ from app.database import SessionLocal
 from app.detection import alert_intelligence, hybrid_runtime, ml_model, perf
 from app.detection.adaptive_threshold import apply_delta
 from app.detection.alert_intelligence import DEDUP_WINDOW, Incident, action_vi, format_reasons
-from app.detection.baseline import record_known_device_if_new, record_known_location_if_new, update_baseline_after_successful_login
+from app.detection.baseline import record_successful_login
 from app.detection.campaign_correlation import LIVE_CAMPAIGN_WINDOW
 from app.detection.engine.registry import REGISTRY
 from app.detection.engine.types import Evaluation
@@ -393,11 +393,12 @@ def _run_detection_pipeline_sync(*, username: str, user_id: int | None, success:
             with _isolated(db, "tương quan chiến dịch", user_id=user_id, ip=ip):
                 _correlate_campaign(db, event=event, alert=incident_alert)
 
-        if user is not None and success:
+        # Chỉ lần đăng nhập thật sự vào được mới bổ sung hồ sơ (thiết bị quen, vị trí quen, giờ quen). Lần bị khoá thì không
+        # bao giờ: nếu không, máy của kẻ đoán trúng mật khẩu thành "thiết bị quen" và lần thử sau bị chấm nhẹ đi. Lần phải
+        # xác thực thêm thì chờ nhập đúng mã OTP (routers/auth.py, verify_otp).
+        if user is not None and success and event.hybrid_action not in ("step_up", "lock"):
             with _isolated(db, "hồ sơ tài khoản", user_id=user_id):
-                update_baseline_after_successful_login(db, user, event)
-                record_known_device_if_new(db, user, event.device_fingerprint, user_agent)
-                record_known_location_if_new(db, user, event.country, event.city)
+                record_successful_login(db, user, event)
 
         db.commit()
         perf.record("pipeline", (time.perf_counter() - started) * 1000)

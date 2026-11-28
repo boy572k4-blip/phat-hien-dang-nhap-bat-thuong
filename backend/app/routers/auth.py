@@ -37,9 +37,10 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.detection import gate
+from app.detection.baseline import record_successful_login
 from app.detection.pipeline import run_detection_pipeline
 from app.detection.response_execution import OTP_MAX_ATTEMPTS, OTP_TTL, generate_otp_code, hash_otp_code, otp_code_matches
-from app.models import AuditLog, OtpChallenge, ResponseAction, User
+from app.models import AuditLog, LoginEvent, OtpChallenge, ResponseAction, User
 from app.schemas import LoginRequest, LoginResponse, OtpVerifyRequest
 from app.security import check_password
 from app.utils.network import resolve_client_ip
@@ -146,5 +147,10 @@ def verify_otp(payload: OtpVerifyRequest, db: Session = Depends(get_db)):
         return invalid
 
     challenge.verified_at = now
+    # Đến lúc này lần đăng nhập mới thật sự hoàn tất: bổ sung thiết bị, vị trí, giờ của nó vào hồ sơ tài khoản (pipeline
+    # cố ý chưa ghi khi kết quả là xác thực thêm).
+    event, user = db.get(LoginEvent, challenge.login_event_id), db.get(User, challenge.user_id)
+    if event is not None and user is not None:
+        record_successful_login(db, user, event)
     db.commit()
     return LoginResponse(success=True, message="Đăng nhập thành công.")

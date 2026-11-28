@@ -107,6 +107,14 @@ def is_known_location(db: Session, user_id: int, country: str | None, city: str 
     )
 
 
+def record_successful_login(db: Session, user: User, event: LoginEvent) -> None:
+    """Bổ sung hồ sơ tài khoản (giờ quen, thiết bị quen, vị trí quen) từ một lần đăng nhập đã vào được: được cho qua
+    ngay, hoặc phải OTP và đã nhập đúng mã. Lần bị khoá không gọi hàm này."""
+    update_baseline_after_successful_login(db, user, event)
+    record_known_device_if_new(db, user, event.device_fingerprint, event.user_agent)
+    record_known_location_if_new(db, user, event.country, event.city)
+
+
 def record_known_device_if_new(db: Session, user: User, device_fingerprint: str | None, user_agent: str | None) -> None:
     """Ghi nhận thiết bị, chỉ gọi khi đăng nhập thành công."""
     if not device_fingerprint:

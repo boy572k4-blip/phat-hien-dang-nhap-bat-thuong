@@ -141,7 +141,7 @@ python -m ml.lanl.evaluate    # ~5 phút -> ml/artifacts/lanl/evaluation.json
 Đo trên bản sao DB tạm, không đo trên DB đang dùng: [`acceptance-mr34.md`](acceptance-mr34.md).
 
 ```bash
-pytest -q                                                  # 912 test, không cần Docker (SQLite in-memory + fakeredis)
+pytest -q                                                  # 916 test, không cần Docker (SQLite in-memory + fakeredis)
 pytest -q --cov=app --cov=ml --cov=scripts                 # độ phủ (pytest-cov) — lâu hơn nhiều (~15 phút)
 venv\Scripts\ruff.exe check .                             # chỉ nhóm bắt lỗi F/E9 (backend/ruff.toml)
 python -m scripts.benchmark_login --n 50 --accounts 10    # tuần tự, xoay vòng 10 tài khoản MỚI
