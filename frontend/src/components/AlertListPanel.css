@@ -7,15 +7,12 @@
   background: #fafbfc;
 }
 
-.alert-list__filters input,
 .alert-list__filters select {
+  flex: 1;
+  min-width: 140px;
+  max-width: 100%;
   font-size: 0.78rem;
   padding: 0.3rem 0.5rem;
-}
-
-.alert-list__filters input {
-  flex: 1;
-  min-width: 90px;
 }
 
 .alert-list__clear-filters {

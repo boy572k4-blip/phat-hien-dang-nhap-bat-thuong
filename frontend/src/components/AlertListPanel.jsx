@@ -2,19 +2,28 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { apiClient } from "../services/api";
-import { actionLabel, alertTitle, evidenceGroupLabel, incidentAction } from "../services/risk";
+import { actionLabel, alertTitle, evidenceGroupLabel, incidentAction, ML_FAMILIES } from "../services/risk";
 import "./AlertListPanel.css";
 
 const PAGE_SIZE = 15;
-const EMPTY_FILTERS = { attack_family: "", rule_id: "", campaign_id: "", status: "" };
+const EMPTY_FILTERS = { attack_family: "", rule_id: "", status: "" };
 
 function buildParams(filters) {
   const params = { page: 1, page_size: PAGE_SIZE };
   if (filters.attack_family) params.attack_family = filters.attack_family;
   if (filters.rule_id) params.rule_id = filters.rule_id;
-  if (filters.campaign_id) params.campaign_id = filters.campaign_id;
   if (filters.status) params.status = filters.status;
   return params;
+}
+
+// Nhóm luật theo danh mục, giữ thứ tự của GET /rules.
+function groupRules(rules) {
+  const groups = new Map();
+  for (const rule of rules) {
+    if (!groups.has(rule.category)) groups.set(rule.category, []);
+    groups.get(rule.category).push(rule);
+  }
+  return [...groups.entries()];
 }
 
 // Danh sách cảnh báo (GET /alerts), cập nhật qua WebSocket.
@@ -26,7 +35,17 @@ export default function AlertListPanel({ latestAlert }) {
   const [error, setError] = useState(null);
   const [submittingId, setSubmittingId] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [rules, setRules] = useState([]);
   const hasActiveFilters = Object.values(filters).some((v) => v !== "");
+  const ruleGroups = groupRules(rules);
+
+  // Danh sách luật cho ô lọc (tên tiếng Việt, gửi đi mã luật). Không tải được thì ô lọc luật chỉ còn "tất cả".
+  useEffect(() => {
+    apiClient
+      .get("/rules")
+      .then((res) => setRules(res.data))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,14 +91,35 @@ export default function AlertListPanel({ latestAlert }) {
     <section className="dashboard-panel" aria-label="Danh sách cảnh báo">
       <h2>Cảnh báo</h2>
       <div className="alert-list__filters">
-        <input type="text" placeholder="Họ tấn công..." value={filters.attack_family} onChange={(e) => updateFilter("attack_family", e.target.value)} />
-        <input type="text" placeholder="Mã rule..." value={filters.rule_id} onChange={(e) => updateFilter("rule_id", e.target.value)} />
-        <input
-          type="number"
-          placeholder="ID chiến dịch..."
-          value={filters.campaign_id}
-          onChange={(e) => updateFilter("campaign_id", e.target.value)}
-        />
+        <select value={filters.attack_family} onChange={(e) => updateFilter("attack_family", e.target.value)}>
+          <option value="">Họ tấn công: tất cả</option>
+          <optgroup label="Theo luật">
+            {ruleGroups.map(([category]) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Theo mô hình học máy">
+            {ML_FAMILIES.map((family) => (
+              <option key={family} value={family}>
+                {family}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <select value={filters.rule_id} onChange={(e) => updateFilter("rule_id", e.target.value)}>
+          <option value="">Luật: tất cả</option>
+          {ruleGroups.map(([category, items]) => (
+            <optgroup key={category} label={category}>
+              {items.map((rule) => (
+                <option key={rule.id} value={rule.id}>
+                  {rule.title}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
         <select value={filters.status} onChange={(e) => updateFilter("status", e.target.value)}>
           <option value="">Trạng thái: tất cả</option>
           <option value="open">Chưa xử lý</option>
