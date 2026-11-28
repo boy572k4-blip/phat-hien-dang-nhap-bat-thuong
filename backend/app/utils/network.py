@@ -1,9 +1,9 @@
-"""Xác định IP nguồn của request (nhiệm vụ 6.1 — cần cho
+"""Xác định IP nguồn của request (nhiệm vụ 6.1, cần cho
 scripts/impossible_travel giả lập IP nguồn khác nhau qua header khi demo).
 
-MR32: header `X-Forwarded-For` chỉ được tin khi (1) `TRUST_FORWARDED_FOR=true` VÀ (2) kết nối TCP đến từ một máy trong
-`TRUSTED_PROXIES` (mặc định chỉ chính máy chạy backend). Đọc từ PHẢI sang trái, bỏ qua các proxy tin cậy: mỗi proxy NỐI địa chỉ nó
-thấy vào cuối header, còn phần đầu do client tự khai — lấy phần tử đầu tiên (như trước MR32) thì kể cả khi đứng sau reverse proxy
+header `X-Forwarded-For` chỉ được tin khi (1) `TRUST_FORWARDED_FOR=true` và (2) kết nối TCP đến từ một máy trong
+`TRUSTED_PROXIES` (mặc định chỉ chính máy chạy backend). Đọc từ phải sang trái, bỏ qua các proxy tin cậy: mỗi proxy nối địa chỉ nó
+thấy vào cuối header, còn phần đầu do client tự khai, lấy phần tử đầu tiên (như trước đây) thì kể cả khi đứng sau reverse proxy
 thật, client vẫn tự chọn được IP nguồn. Phần tử không phải địa chỉ IP hợp lệ -> dùng IP TCP.
 """
 

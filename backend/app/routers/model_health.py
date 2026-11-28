@@ -1,19 +1,19 @@
-"""GET /model-health — checklist MR17 "sức khoẻ model (drift, phiên bản)": danh sách phiên bản đã đăng ký
-(`model_registry`, MR12) + trôi (PSI, `ml/rba/drift.py`).
+"""GET /model-health, "sức khoẻ model (drift, phiên bản)": danh sách phiên bản đã đăng ký
+(`model_registry`) + trôi (PSI, `ml/rba/drift.py`).
 
-MR26 — ba nhóm số, đọc được: (1) TRÔI CỦA CHÍNH HỆ THỐNG: cửa sổ đầu của log thật so với cửa sổ gần nhất, theo đặc trưng và
-theo ĐIỂM mô hình (kèm tỉ lệ lần thử mà riêng `hybrid_cp2` đủ cảnh báo); (2) KHOẢNG CÁCH RBA → HỆ THỐNG (train RBA so với
-cửa sổ gần nhất) — luôn lớn, là lý do của độ lệch miền chứ không phải "trôi"; (3) độ lệch miền đang dùng và ước lượng lại
-từ log thật. Trước MR26 trang chỉ có (2) nên mọi đặc trưng luôn "trôi đáng kể".
+ba nhóm số, đọc được: (1) trôi của chính hệ thống: cửa sổ đầu của log thật so với cửa sổ gần nhất, theo đặc trưng và
+theo điểm mô hình (kèm tỉ lệ lần thử mà riêng `hybrid_cp2` đủ cảnh báo); (2) khoảng cách RBA → hệ thống (train RBA so với
+cửa sổ gần nhất), luôn lớn, là lý do của độ lệch miền chứ không phải "trôi"; (3) độ lệch miền đang dùng và ước lượng lại
+từ log thật. Trước đây trang chỉ có (2) nên mọi đặc trưng luôn "trôi đáng kể".
 
-⚠️ Tính PSI cần đọc file parquet train RBA (không đổi khi chạy — cache VĨNH VIỄN trong tiến trình, không TTL) VÀ tính
-lại đặc trưng RBA cho `login_events` thật (`is_synthetic=False`) — KHÔNG rẻ như `refresh_blocklist`/`refresh_rule_config`
-(vài round-trip DB/dòng, xem `docs/realtime-integration.md`). Đo trực tiếp lúc dựng MR17: KHÔNG giới hạn số dòng khiến
-request treo >30 GIÂY trên ~1.500 dòng thật đã tích luỹ — giới hạn `CURRENT_ROWS_LIMIT` (300 dòng GẦN NHẤT) đưa xuống
-còn ~2 giây (chi tiết `docs/dashboard-v2.md`). Cache TTL DÀI (mặc định 10 phút, khác hẳn 15 giây của blocklist/rule
+Tính PSI cần đọc file parquet train RBA (không đổi khi chạy, cache vĩnh viễn trong tiến trình, không TTL) và tính
+lại đặc trưng RBA cho `login_events` thật (`is_synthetic=False`), không rẻ như `refresh_blocklist`/`refresh_rule_config`
+(vài round-trip DB/dòng, xem `docs/realtime-integration.md`). Đo trực tiếp lúc dựng không giới hạn số dòng khiến
+request treo >30 giây trên ~1.500 dòng thật đã tích luỹ, giới hạn `CURRENT_ROWS_LIMIT` (300 dòng gần nhất) đưa xuống
+còn ~2 giây (chi tiết `docs/dashboard-v2.md`). Cache TTL dài (mặc định 10 phút, khác hẳn 15 giây của blocklist/rule
 config, vì trôi đặc trưng không đổi nhanh) + `?refresh=true` để quản trị viên chủ động tính lại ngay khi cần.
 
-Yêu cầu JWT admin hợp lệ (nhiệm vụ 5.1).
+Yêu cầu JWT admin hợp lệ.
 """
 
 import time
@@ -31,19 +31,19 @@ router = APIRouter()
 
 DRIFT_CACHE_TTL_SECONDS = 600.0
 TOP_N_FEATURES = 15
-# Mỗi dòng tốn vài round-trip DB (compute_rba_features) — đo trực tiếp: ~1.500 dòng khiến request treo >30s. Giới hạn
-# ở ĐÂY (endpoint LIVE, admin đang chờ), KHÔNG giới hạn ở CLI script (python -m ml.rba.drift, chạy tay, chờ được).
-# MR26: giới hạn MỖI cửa sổ (đầu và gần nhất) — tối đa 2 × 300 dòng.
+# Mỗi dòng tốn vài round-trip DB (compute_rba_features), đo trực tiếp: ~1.500 dòng khiến request treo >30s. Giới hạn
+# ở đây (endpoint LIVE, admin đang chờ), không giới hạn ở CLI script (python -m ml.rba.drift, chạy tay, chờ được).
+# Giới hạn mỗi cửa sổ (đầu và gần nhất), tối đa 2 × 300 dòng.
 CURRENT_ROWS_LIMIT = 300
 
-_drift_cache: ModelHealthOut | None = None  # chỉ phần drift được cache — versions luôn đọc DB mới (rẻ)
+_drift_cache: ModelHealthOut | None = None  # chỉ phần drift được cache, versions luôn đọc DB mới (rẻ)
 _drift_cached_at = -1.0
-_reference_frame_cache = None  # pd.DataFrame train RBA — KHÔNG đổi khi tiến trình đang chạy, cache vĩnh viễn (không TTL)
+_reference_frame_cache = None  # pd.DataFrame train RBA, không đổi khi tiến trình đang chạy, cache vĩnh viễn (không TTL)
 
 
 def invalidate_drift_cache() -> None:
-    """Xoá cache DRIFT (không đụng `_reference_frame_cache` — file train RBA không đổi, xem docstring module). Gọi
-    trong test setup (`conftest.py`) để một test không đọc nhầm kết quả đã cache từ DB của test KHÁC (TTL 600s dài hơn
+    """Xoá cache DRIFT (không đụng `_reference_frame_cache`, file train RBA không đổi, xem docstring module). Gọi
+    trong test setup (`conftest.py`) để một test không đọc nhầm kết quả đã cache từ DB của test khác (TTL 600s dài hơn
     nhiều so với thời gian chạy một bộ test, nên rất dễ rò rỉ nếu không xoá)."""
     global _drift_cached_at
     _drift_cached_at = -1.0
@@ -128,7 +128,7 @@ def _compute_drift(db: Session) -> dict:
 
 @router.get("/model-health", response_model=ModelHealthOut)
 def get_model_health(
-    refresh: bool = Query(False, description="Bỏ qua cache TTL, tính lại drift ngay (chậm — quét lại toàn bộ login_events thật)"),
+    refresh: bool = Query(False, description="Bỏ qua cache TTL, tính lại drift ngay (chậm, quét lại toàn bộ login_events thật)"),
     db: Session = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ):

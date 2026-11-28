@@ -1,10 +1,10 @@
-"""GET /dashboard/overview — số liệu nhanh + các lần thử gần đây cho dashboard: hàng thẻ số, biểu đồ chấm điểm rủi ro và
+"""GET /dashboard/overview, số liệu nhanh + các lần thử gần đây cho dashboard: hàng thẻ số, biểu đồ chấm điểm rủi ro và
 chấm vị trí trên bản đồ dùng CHUNG một lần gọi (cùng cửa sổ thời gian nên ba khu vực luôn khớp nhau).
 
-Trước đây biểu đồ nối điểm của 100 lần thử gần nhất của MỌI tài khoản thành một đường liền (đường đó không mang nghĩa gì)
+Trước đây biểu đồ nối điểm của 100 lần thử gần nhất của mọi tài khoản thành một đường liền (đường đó không mang nghĩa gì)
 và bản đồ chỉ vẽ đường di chuyển bất khả thi. Ở đây mỗi lần thử là một điểm riêng kèm hành động đã quyết định.
 
-Yêu cầu JWT admin hợp lệ (nhiệm vụ 5.1) — xem app/dependencies.py.
+Yêu cầu JWT admin hợp lệ, xem app/dependencies.py.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -47,7 +47,7 @@ def dashboard_overview(
     attempts = sum(by_action.values())
     failed = db.query(func.count(LoginEvent.id)).filter(in_window, real, LoginEvent.success.is_(False)).scalar() or 0
     synthetic = db.query(func.count(LoginEvent.id)).filter(in_window, LoginEvent.is_synthetic.is_(True)).scalar() or 0
-    # Lần thử bị từ chối NGAY ở cửa vì đang bị khoá (HTTP 423) không đi qua pipeline nên không có hàng login_events —
+    # Lần thử bị từ chối NGAY ở cửa vì đang bị khoá (HTTP 423) không đi qua pipeline nên không có hàng login_events -
     # chỉ có dòng audit_log `reject_blocked_login` (app/detection/gate.py).
     rejected = (
         db.query(func.count(AuditLog.id))

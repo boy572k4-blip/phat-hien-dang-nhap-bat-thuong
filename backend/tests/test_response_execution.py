@@ -1,4 +1,4 @@
-"""MR16 — app/detection/response_execution.py: quyết định khoá tài khoản/IP, sinh + xác thực mã OTP (thuần, không DB)."""
+"""App/detection/response_execution.py: quyết định khoá tài khoản/IP, sinh + xác thực mã OTP (thuần, không DB)."""
 
 from app.detection.response_execution import OTP_CODE_LENGTH, generate_otp_code, hash_otp_code, lock_kind_and_value, otp_code_matches
 

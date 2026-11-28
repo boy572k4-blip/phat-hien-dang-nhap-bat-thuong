@@ -1,7 +1,7 @@
-"""GET /blocklist — danh sách khoá tạm/chặn hiện có (tự động từ MR16 khi risk engine đề xuất `lock`, thủ công từ MR9)
-cho quản trị viên xem. DELETE /blocklist/{id} — "nút mở khoá" (checklist MR16): gỡ một mục chặn TRƯỚC hạn dùng.
+"""GET /blocklist, danh sách khoá tạm/chặn hiện có (tự động khi risk engine đề xuất `lock`, thủ công)
+cho quản trị viên xem. DELETE /blocklist/{id}, "nút mở khoá": gỡ một mục chặn trước hạn dùng.
 
-Yêu cầu JWT admin hợp lệ (nhiệm vụ 5.1) — xem app/dependencies.py.
+Yêu cầu JWT admin hợp lệ, xem app/dependencies.py.
 """
 
 from datetime import datetime, timezone
@@ -22,7 +22,7 @@ router = APIRouter()
 def list_blocklist(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    active_only: bool = Query(True, description="Chỉ hiện mục còn hiệu lực (chưa hết hạn) — bỏ để xem cả lịch sử đã hết hạn."),
+    active_only: bool = Query(True, description="Chỉ hiện mục còn hiệu lực (chưa hết hạn), bỏ để xem cả lịch sử đã hết hạn."),
     db: Session = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ):
@@ -43,8 +43,8 @@ def unlock_blocklist_entry(entry_id: int, db: Session = Depends(get_db), admin: 
     if entry is None:
         raise HTTPException(status_code=404, detail="Không thấy mục chặn")
 
-    # Ghi lại TOÀN BỘ chi tiết vào audit log TRƯỚC KHI xoá — xoá hàng thật (giống Blocklist.remove() trong bộ nhớ,
-    # app/detection/engine/intel.py) nên đây là nơi DUY NHẤT thông tin mục chặn còn được lưu lại sau khi mở khoá.
+    # Ghi lại toàn bộ chi tiết vào audit log trước khi xoá, xoá hàng thật (giống Blocklist.remove() trong bộ nhớ,
+    # app/detection/engine/intel.py) nên đây là nơi duy nhất thông tin mục chặn còn được lưu lại sau khi mở khoá.
     db.add(AuditLog(
         actor=admin.get("username", "admin"), action="unlock", target_type="blocklist", target_id=entry.id,
         detail={"kind": entry.kind, "value": entry.value, "reason": entry.reason, "added_by": entry.added_by,

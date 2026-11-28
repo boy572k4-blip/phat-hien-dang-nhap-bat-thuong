@@ -1,8 +1,8 @@
-"""Đánh giá & so sánh tầng 3 (ML) với tầng 2 thật trên CÙNG tập test
-(nhiệm vụ 7.1 + 7.2 — số liệu đưa vào báo cáo).
+"""Đánh giá & so sánh tầng 3 (ML) với tầng 2 thật trên cùng tập test
+(nhiệm vụ 7.1 + 7.2, số liệu đưa vào báo cáo).
 
-Tầng 2 KHÔNG viết lại song song — gọi THẲNG `compute_risk_score()`, nguyên văn công thức
-đã chạy trên luồng thật từ Tuần 4 tới MR20 (từ MR21 chuyển về ml/tier2_baseline.py làm
+Tầng 2 không viết lại song song, gọi thẳng `compute_risk_score()`, nguyên văn công thức
+đã chạy trên luồng thật (từ chuyển về ml/tier2_baseline.py làm
 phương pháp đối chứng, luồng thật không còn dùng), dựng `UserBaseline` giả từ ngữ cảnh
 đã lưu lúc trích xuất đặc trưng (ml/extract_features.py), nên số liệu so sánh không
 phải bản mô phỏng riêng có thể lệch.
@@ -14,9 +14,9 @@ Xuất ra:
   - Đường ROC chồng 4 phương pháp → docs/figures/ml-roc-curves.png
   - Feature importance (permutation, dựa trên ROC-AUC) của Isolation Forest
     → docs/figures/ml-feature-importance.png
-  - MR22: recall theo từng kiểu bất thường + báo nhầm của Isolation Forest ở 3 điểm làm việc — điểm đã công bố từ
+  - recall theo từng kiểu bất thường + báo nhầm của Isolation Forest ở 3 điểm làm việc, điểm đã công bố từ
     Tuần 7 (top `contamination` điểm của tập test), ngưỡng của chính mô hình (alert `ml_anomaly` trên luồng thật trước
-    MR22) và nguồn `ml_geo` của MR22 (xác suất ≥ ngưỡng alert của hồ sơ hybrid, qua cổng cold-start)
+) và nguồn `ml_geo` (xác suất ≥ ngưỡng alert của hồ sơ hybrid, qua cổng cold-start)
     → ml/artifacts/evaluation_geo_by_type.csv
 
 Chạy (sau khi đã chạy ml/train.py):
@@ -70,7 +70,7 @@ def _load_artifacts():
 
 
 def _tier2_scores(test_df: pd.DataFrame) -> np.ndarray:
-    """Gọi THẲNG compute_risk_score() thật cho từng dòng test — xem docstring đầu file."""
+    """Gọi thẳng compute_risk_score() thật cho từng dòng test, xem docstring đầu file."""
     scores = []
     for row in test_df.itertuples():
         count = int(row.successful_login_count_so_far)
@@ -90,7 +90,7 @@ def _tier2_scores(test_df: pd.DataFrame) -> np.ndarray:
             baseline=baseline,
             login_hour=row.login_hour,
             is_new_location=bool(row.is_new_location),
-            consecutive_fail=False,  # tập ML chỉ gồm đăng nhập THÀNH CÔNG, không có ngữ cảnh fail
+            consecutive_fail=False,  # tập ML chỉ gồm đăng nhập thành công, không có ngữ cảnh fail
             success_after_fail_streak=False,
         )
         scores.append(score)
@@ -98,7 +98,7 @@ def _tier2_scores(test_df: pd.DataFrame) -> np.ndarray:
 
 
 def _ml_scores(models: dict, X_scaled: np.ndarray, meta: dict) -> dict[str, np.ndarray]:
-    # score_samples/decision_function: SỐ CÀNG THẤP CÀNG BẤT THƯỜNG với
+    # score_samples/decision_function: số càng thấp càng bất thường với
     # Isolation Forest & LOF của scikit-learn -> đảo dấu để "càng cao càng bất thường".
     iso_scores = -models["isolation_forest"].score_samples(X_scaled)
     lof_scores = -models["local_outlier_factor"].decision_function(X_scaled)
@@ -118,7 +118,7 @@ HYBRID_PROFILE_PATH = os.path.join(os.path.dirname(__file__), "..", "app", "dete
 
 
 def geo_operating_points(model, X_scaled: np.ndarray, test_df: pd.DataFrame, meta: dict, bands) -> pd.DataFrame:
-    """MR22 — recall theo kiểu bất thường và báo nhầm (FPR) của Isolation Forest ở 3 điểm làm việc (docstring module).
+    """Recall theo kiểu bất thường và báo nhầm (FPR) của Isolation Forest ở 3 điểm làm việc (docstring module).
     `bands`: ngưỡng hành động của hồ sơ hybrid đang dùng (mốc và trần của `geo_probability`)."""
     from app.detection.hybrid import geo_probability
 
@@ -191,7 +191,7 @@ def main() -> None:
     result_df.to_csv(result_path)
     print(f"\nĐã lưu bảng kết quả: {os.path.abspath(result_path)}")
 
-    # --- MR22: tầng 3 thành nguồn `ml_geo` của hybrid — recall theo kiểu bất thường ở 3 điểm làm việc ---
+    # --- tầng 3 thành nguồn `ml_geo` của hybrid, recall theo kiểu bất thường ở 3 điểm làm việc ---
     from app.detection.hybrid import HybridProfile
 
     bands = HybridProfile.from_file(HYBRID_PROFILE_PATH).bands

@@ -1,16 +1,16 @@
-"""MR36 — dữ liệu và kiểm tra cho buổi demo (chạy qua `demo/start.ps1`, `demo/reset.ps1`; hướng dẫn: docs/demo-guide.md).
+"""Dữ liệu và kiểm tra cho buổi demo (chạy qua `demo/start.ps1`, `demo/reset.ps1`; hướng dẫn: docs/demo-guide.md).
 
-Demo chạy trên DB RIÊNG `lad_demo` + Redis db 3 — không bao giờ đụng DB dev `lad_db` (lệnh `reset` tự kiểm tra tên DB, từ chối mọi tên
+Demo chạy trên DB riêng `lad_demo` + Redis db 3, không bao giờ đụng DB dev `lad_db` (lệnh `reset` tự kiểm tra tên DB, từ chối mọi tên
 không kết thúc bằng `_demo`).
 
     cd backend
-    venv\\Scripts\\python.exe -m scripts.demo reset     # xoá và dựng lại lad_demo + xoá Redis db 3 (~1 phút)
-    venv\\Scripts\\python.exe -m scripts.demo check     # kiểm tra trước khi demo, in cách sửa cho từng mục lỗi
-    venv\\Scripts\\python.exe -m scripts.demo ensure    # dựng lad_demo nếu chưa có (start.ps1 gọi)
-    venv\\Scripts\\python.exe -m scripts.demo env       # in biến môi trường demo (start.ps1 dùng)
+    venv\\Scripts\\python.exe -m scripts.demo reset # xoá và dựng lại lad_demo + xoá Redis db 3 (~1 phút)
+    venv\\Scripts\\python.exe -m scripts.demo check # kiểm tra trước khi demo, in cách sửa cho từng mục lỗi
+    venv\\Scripts\\python.exe -m scripts.demo ensure # dựng lad_demo nếu chưa có (start.ps1 gọi)
+    venv\\Scripts\\python.exe -m scripts.demo env # in biến môi trường demo (start.ps1 dùng)
 
-Dữ liệu sau `reset` luôn giống nhau (seed cố định) và mốc thời gian tính theo LÚC CHẠY: 25 tài khoản `user001`-`user025` (mật khẩu
-`Demo@12345`), mỗi tài khoản 60 ngày lịch sử đăng nhập kết thúc hôm qua — ngày bảo vệ chạy reset thì hệ thống thấy y như lúc thử (lịch sử
+Dữ liệu sau `reset` luôn giống nhau (seed cố định) và mốc thời gian tính theo lúc chạy: 25 tài khoản `user001`-`user025` (mật khẩu
+`Demo@12345`), mỗi tài khoản 60 ngày lịch sử đăng nhập kết thúc hôm qua, ngày bảo vệ chạy reset thì hệ thống thấy y như lúc thử (lịch sử
 sinh một lần rồi để đó sẽ "già" dần: quá 90 ngày thì mọi lần đăng nhập demo đều khớp luật tài khoản ngủ đông). Tài khoản quản trị
 `admin_demo` / `Admin@Demo2026`. Không có cảnh báo, khoá, chiến dịch, phản hồi hay ghi đè luật nào.
 """
@@ -59,14 +59,14 @@ def demo_env() -> dict[str, str]:
     db_url = re.sub(r"/[^/?]+(\?.*)?$", f"/{DEMO_DB}", base_db).replace("@localhost:", "@127.0.0.1:")
     redis_url = re.sub(r"/\d+$", "", env.get("REDIS_URL", "redis://localhost:6379/0")).replace("localhost", "127.0.0.1") + f"/{DEMO_REDIS_DB}"
     out = {"DATABASE_URL": db_url, "REDIS_URL": redis_url, "TRUST_FORWARDED_FOR": "true"}
-    secret_file = ROOT / "demo" / ".jwt_secret"  # khoá riêng của máy demo, không vào git — đăng nhập quản trị không mất khi khởi động lại
+    secret_file = ROOT / "demo" / ".jwt_secret"  # khoá riêng của máy demo, không vào git, đăng nhập quản trị không mất khi khởi động lại
     if secret_file.is_file():
         out["JWT_SECRET_KEY"] = secret_file.read_text(encoding="utf-8").strip()
     return out
 
 
 def _apply_demo_env() -> None:
-    """Gọi TRƯỚC khi import `app.*`: mọi engine/kết nối tạo ra sau đó đều trỏ vào DB/Redis demo."""
+    """Gọi trước khi import `app.*`: mọi engine/kết nối tạo ra sau đó đều trỏ vào DB/Redis demo."""
     os.environ.update(demo_env())
     if not os.environ["DATABASE_URL"].rstrip("/").endswith("_demo"):
         sys.exit(f"Từ chối: DB đích không phải DB demo ({os.environ['DATABASE_URL']})")
@@ -109,7 +109,7 @@ def _seed(db) -> tuple[int, int]:
         events = make_normal_events(user, profile, random.randint(*NORMAL_LOGINS_PER_USER_RANGE))
         events += [event for event, _ in make_anomalous_events(user, profile, random.randint(*ANOMALIES_PER_USER_RANGE))]
         for event in events:
-            # Bộ sinh gốc đặt giờ trong ngày SAU khi lùi ngày nên có thể rơi vào tương lai — lùi về trước "hôm qua".
+            # Bộ sinh gốc đặt giờ trong ngày sau khi lùi ngày nên có thể rơi vào tương lai, lùi về trước "hôm qua".
             while event.created_at > latest:
                 event.created_at -= timedelta(days=1)
         events.sort(key=lambda e: e.created_at)
@@ -196,7 +196,7 @@ def check(expect_running: bool = False) -> bool:
         engine.dispose()
         item(users == DEMO_USERS and admins == 1, f"DB {DEMO_DB}: {users} tài khoản demo, tài khoản quản trị {DEMO_ADMIN[0]}", "chạy demo/reset.ps1")
         item(alerts == 0 or expect_running, f"DB {DEMO_DB}: {alerts} cảnh báo còn từ lần demo trước", "muốn demo từ đầu: demo/reset.ps1",
-             warn_only=True)  # chỉ nhắc — sau mỗi lần demo luôn còn cảnh báo, không chặn khởi động
+             warn_only=True)  # chỉ nhắc, sau mỗi lần demo luôn còn cảnh báo, không chặn khởi động
         if latest is not None:
             age = (datetime.now(timezone.utc) - latest).days
             item(age <= MAX_HISTORY_AGE_DAYS, f"lịch sử đăng nhập kết thúc {age} ngày trước", "chạy demo/reset.ps1 (lịch sử cũ làm mọi lần đăng nhập demo bị coi là ngủ đông)")
@@ -221,7 +221,7 @@ def check(expect_running: bool = False) -> bool:
     item(threat.is_dir() and any(threat.iterdir()), "danh sách Tor/VPN/datacenter (threat_intel/)", "venv\\Scripts\\python.exe -m scripts.update_threat_feeds")
 
     try:
-        # Nạp mô hình y như backend lúc khởi động — mã đặc trưng đổi mà mô hình cũ thì backend âm thầm tắt ML (chỉ ghi log).
+        # Nạp mô hình y như backend lúc khởi động, mã đặc trưng đổi mà mô hình cũ thì backend âm thầm tắt ML (chỉ ghi log).
         from sqlalchemy.orm import sessionmaker
 
         from app.detection import hybrid_runtime, model_registry

@@ -1,9 +1,9 @@
-"""Nguồn danh tiếng cho các luật hạ tầng (MR9): danh sách Tor / datacenter / VPN công khai và blocklist do quản trị viên quản lý.
+"""Nguồn danh tiếng cho các luật hạ tầng: danh sách Tor / datacenter / VPN công khai và blocklist do quản trị viên quản lý.
 
 Danh sách tải bằng `python -m scripts.update_threat_feeds` vào `backend/threat_intel/` (ngoài git, xem docs/rule-catalog.md). Thiếu file thì
-danh sách đó RỖNG và `loaded[...]` = False: luật tương ứng báo "bỏ qua: chưa có danh sách" chứ không báo động sai và không sập.
+danh sách đó rỗng và `loaded[...]` = False: luật tương ứng báo "bỏ qua: chưa có danh sách" chứ không báo động sai và không sập.
 
-⚠️ Danh sách công khai KHÔNG đầy đủ và có thể báo nhầm (VPN doanh nghiệp, đám mây của chính khách hàng): chỉ là tín hiệu tham khảo, nên các luật
+Danh sách công khai không đầy đủ và có thể báo nhầm (VPN doanh nghiệp, đám mây của chính khách hàng): chỉ là tín hiệu tham khảo, nên các luật
 datacenter/VPN mặc định ở chế độ shadow.
 """
 
@@ -122,8 +122,8 @@ class BlockEntry:
 
 
 class Blocklist:
-    """Danh sách chặn do quản trị viên quản lý (IP, dải CIDR, ASN, tên đăng nhập), có thể có hạn dùng. MR12 lưu vào DB; ở đây giữ trong bộ nhớ.
-    Hạn dùng so với thời gian của SỰ KIỆN đang xét (replay cho cùng kết quả như lúc đó)."""
+    """Danh sách chặn do quản trị viên quản lý (IP, dải CIDR, ASN, tên đăng nhập), có thể có hạn dùng. lưu vào DB; ở đây giữ trong bộ nhớ.
+    Hạn dùng so với thời gian của sự kiện đang xét (replay cho cùng kết quả như lúc đó)."""
 
     def __init__(self) -> None:
         self._entries: dict[tuple[str, str], BlockEntry] = {}
@@ -153,7 +153,7 @@ class Blocklist:
         return self._entries.pop((kind, self._normalize(kind, value)), None) is not None
 
     def add_entry(self, entry: BlockEntry) -> None:
-        """Ghi thẳng một `BlockEntry` đã dựng sẵn (ví dụ từ hàng của bảng `blocklist` trong DB, MR12) — không tính lại
+        """Ghi thẳng một `BlockEntry` đã dựng sẵn (ví dụ từ hàng của bảng `blocklist` trong DB), không tính lại
         `expires_at` từ `ttl` như `add()`, vì DB đã lưu mốc tuyệt đối. Giá trị coi như đã chuẩn hoá (được ghi bởi `add()`
         ở lần tạo), nên không gọi lại `_normalize`."""
         self._entries[(entry.kind, entry.value)] = entry

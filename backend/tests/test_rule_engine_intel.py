@@ -1,4 +1,4 @@
-"""MR9 — nguồn danh tiếng: tập CIDR, danh sách Tor/datacenter/VPN nạp từ file, blocklist có hạn dùng."""
+"""Nguồn danh tiếng: tập CIDR, danh sách Tor/datacenter/VPN nạp từ file, blocklist có hạn dùng."""
 
 import json
 
@@ -53,7 +53,7 @@ def test_threat_intel_loads_the_three_lists_and_classifies_addresses(tmp_path):
     assert intel.is_tor("1.1.1.1") and intel.is_tor("2001:db8::1") and not intel.is_tor("3.3.3.3")
     assert intel.in_datacenter("10.4.5.6") and not intel.in_datacenter("11.0.0.1")
     assert intel.in_vpn("172.20.0.1") and not intel.in_vpn("172.32.0.1")
-    assert intel.fetched_at.isoformat() == "2026-09-20T14:19:30+00:00"  # bản CŨ NHẤT: tuổi của danh sách là tuổi của nguồn cũ nhất
+    assert intel.fetched_at.isoformat() == "2026-09-20T14:19:30+00:00"  # bản cũ nhất: tuổi của danh sách là tuổi của nguồn cũ nhất
     assert intel.status()["entries"] == {"tor": 2, "datacenter": 1, "vpn": 1}
 
 

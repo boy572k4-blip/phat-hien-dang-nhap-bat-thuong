@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("config")
 
-# MR32: khoá mẫu đã công khai trong mã nguồn/.env.example — ai đọc repo cũng ký được JWT admin hợp lệ với các khoá này.
+# Khoá mẫu đã công khai trong mã nguồn/.env.example, ai đọc repo cũng ký được JWT admin hợp lệ với các khoá này.
 _PUBLIC_JWT_SECRETS = frozenset({"change-me-to-a-random-secret", "doi-chuoi-nay-thanh-random-secret-that-dai"})
 MIN_JWT_SECRET_BYTES = 32  # HS256: khoá ít nhất bằng độ dài đầu ra của SHA-256
 
@@ -15,9 +15,9 @@ MIN_JWT_SECRET_BYTES = 32  # HS256: khoá ít nhất bằng độ dài đầu ra
 class Settings(BaseSettings):
     """Cấu hình backend, đọc từ biến môi trường / file .env ở gốc repo.
 
-    Chỉ `database_url` là bắt buộc cho Tuần 1. Các trường còn lại đã có
+    Chỉ `database_url` là bắt buộc. Các trường còn lại đã có
     placeholder để không phải sửa lại cấu trúc khi triển khai các tuần sau
-    (Redis ở Tuần 3, GeoIP ở Tuần 3, JWT ở Tuần 5).
+    (Redis, GeoIP, JWT).
     """
 
     model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
@@ -36,13 +36,13 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
 
-    # Tuần 6 — CHỈ bật khi demo cục bộ để script impossible_travel.py giả
-    # lập IP nguồn qua header X-Forwarded-For. TUYỆT ĐỐI KHÔNG bật nếu
-    # backend expose ra internet không qua reverse proxy đáng tin cậy —
-    # bật sai chỗ cho phép BẤT KỲ ai tự khai IP nguồn tuỳ ý, né được toàn
+    # Tuần 6, chỉ bật khi demo cục bộ để script impossible_travel.py giả
+    # lập IP nguồn qua header X-Forwarded-For. Tuyệt đối không bật nếu
+    # backend expose ra internet không qua reverse proxy đáng tin cậy -
+    # bật sai chỗ cho phép bất kỳ ai tự khai IP nguồn tuỳ ý, né được toàn
     # bộ rule theo IP (brute force theo IP, credential stuffing, GeoIP).
     trust_forwarded_for: bool = False
-    # MR32: kể cả khi bật, header chỉ được tin khi kết nối TCP đến từ một trong các địa chỉ này (reverse proxy / máy demo).
+    # Kể cả khi bật, header chỉ được tin khi kết nối TCP đến từ một trong các địa chỉ này (reverse proxy / máy demo).
     trusted_proxies: str = "127.0.0.1,::1"
 
     @property
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _jwt_secret_must_be_private(self) -> "Settings":
-        """MR32: khoá JWT là giá trị mẫu công khai hoặc quá ngắn — production: từ chối khởi động; môi trường khác: dùng khoá ngẫu
+        """Khoá JWT là giá trị mẫu công khai hoặc quá ngắn, production: từ chối khởi động; môi trường khác: dùng khoá ngẫu
         nhiên cho riêng tiến trình này (token admin mất hiệu lực khi khởi động lại) và cảnh báo, thay vì âm thầm ký bằng khoá ai cũng có."""
         if self.jwt_secret_key not in _PUBLIC_JWT_SECRETS and len(self.jwt_secret_key.encode("utf-8")) >= MIN_JWT_SECRET_BYTES:
             return self

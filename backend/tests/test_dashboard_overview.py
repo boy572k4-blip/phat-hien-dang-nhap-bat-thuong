@@ -1,4 +1,4 @@
-"""GET /dashboard/overview — thẻ số, biểu đồ chấm và bản đồ của dashboard đọc chung một cửa sổ thời gian."""
+"""GET /dashboard/overview, thẻ số, biểu đồ chấm và bản đồ của dashboard đọc chung một cửa sổ thời gian."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -60,7 +60,7 @@ def test_counts_only_real_attempts_inside_the_window_by_decided_action(client, d
 
 
 def test_counts_attempts_rejected_at_the_door_while_blocked(client, db_session):
-    """Lần thử bị trả 423 không có hàng login_events — chỉ đếm được từ audit_log."""
+    """Lần thử bị trả 423 không có hàng login_events, chỉ đếm được từ audit_log."""
     headers = _admin_headers(client, db_session)
     db_session.add_all([
         AuditLog(actor="system", action="reject_blocked_login", target_type="blocklist", detail={"ip": "203.0.113.5"}),
@@ -114,4 +114,4 @@ def test_points_are_capped_and_flagged_as_truncated(client, db_session, monkeypa
 
     body = client.get("/dashboard/overview", headers=headers).json()
     assert body["points_truncated"] is True
-    assert [p["username"] for p in body["points"]] == ["u2", "u1"]  # giữ các lần thử MỚI nhất
+    assert [p["username"] for p in body["points"]] == ["u2", "u1"]  # giữ các lần thử mới nhất

@@ -1,5 +1,5 @@
-"""MR17 — GET /users/{id}/profile: gộp login_events, alerts, known_devices, known_locations, user_risk_profiles của
-MỘT tài khoản thành một hồ sơ xem nhanh cho admin (checklist "hồ sơ rủi ro theo user")."""
+"""GET /users/{id}/profile: gộp login_events, alerts, known_devices, known_locations, user_risk_profiles của
+một tài khoản thành một hồ sơ xem nhanh cho admin (checklist "hồ sơ rủi ro theo user")."""
 
 from datetime import datetime, timedelta, timezone
 

@@ -1,4 +1,4 @@
-"""FastAPI dependency dùng chung — xác thực JWT cho route quản trị (nhiệm vụ 5.1)."""
+"""FastAPI dependency dùng chung, xác thực JWT cho route quản trị."""
 
 from __future__ import annotations
 

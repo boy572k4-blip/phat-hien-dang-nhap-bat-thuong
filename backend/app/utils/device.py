@@ -1,16 +1,16 @@
-"""Fingerprint thiết bị đơn giản (dùng ở nhiệm vụ 4.1) + phân tích User-Agent
-(giai đoạn mở rộng MR1).
+"""Fingerprint thiết bị đơn giản (dùng) + phân tích User-Agent
+(giai đoạn mở rộng).
 
-⚠️ Giả định — checklist không nói rõ cách tính fingerprint. Dự án không
+Giả định, checklist không nói rõ cách tính fingerprint. Dự án không
 triển khai fingerprint phía client (canvas/WebGL...) vì web app mẫu không
 yêu cầu, nên dùng hash của User-Agent làm fingerprint xấp xỉ. Đủ để phân
-biệt "thiết bị/trình duyệt mới" ở mức cơ bản — không chính xác bằng
+biệt "thiết bị/trình duyệt mới" ở mức cơ bản, không chính xác bằng
 fingerprint thật (2 người dùng cùng loại máy + cùng trình duyệt sẽ trùng
 fingerprint).
 
 parse_user_agent() tách UA thành trình duyệt / hệ điều hành / loại thiết bị
 với cùng bộ giá trị loại thiết bị như bộ dữ liệu RBA (mobile, desktop,
-tablet, bot, unknown) — để đặc trưng huấn luyện trên RBA và đặc trưng tính
+tablet, bot, unknown), để đặc trưng huấn luyện trên RBA và đặc trưng tính
 từ luồng đăng nhập thật có cùng ý nghĩa.
 """
 

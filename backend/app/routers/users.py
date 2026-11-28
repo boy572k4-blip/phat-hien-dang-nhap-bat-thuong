@@ -1,13 +1,13 @@
-"""GET /users/{id}/profile — checklist MR17 "hồ sơ rủi ro theo user (timeline, alert, thiết bị/quốc gia quen)":
+"""GET /users/{id}/profile, "hồ sơ rủi ro theo user (timeline, alert, thiết bị/quốc gia quen)":
 gộp dữ liệu đã có sẵn rải rác (`login_events`, `alerts`, `known_devices`, `known_locations`, `user_risk_profiles`)
-thành MỘT view cho một tài khoản — trước MR17 các bảng này chỉ được TỰ GHI bởi pipeline (Tuần 4, MR12, MR15), không có
-endpoint nào ĐỌC LẠI riêng theo user để admin xem.
+thành một view cho một tài khoản, trước đây các bảng này chỉ được tự GHI bởi pipeline (), không có
+endpoint nào đọc lại riêng theo user để admin xem.
 
-Không phân trang (khác `GET /login-events`/`GET /alerts`) — đây là một "hồ sơ" xem nhanh, giới hạn CỨNG số dòng gần
+Không phân trang (khác `GET /login-events`/`GET /alerts`), đây là một "hồ sơ" xem nhanh, giới hạn cứng số dòng gần
 nhất thay vì phân trang đầy đủ; muốn xem toàn bộ lịch sử chi tiết thì dùng `GET /login-events?username=`/`GET /alerts`
 (đã có bộ lọc riêng).
 
-Yêu cầu JWT admin hợp lệ (nhiệm vụ 5.1).
+Yêu cầu JWT admin hợp lệ.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -37,7 +37,7 @@ def get_user_profile(user_id: int, db: Session = Depends(get_db), _admin: dict =
     known_devices = db.query(KnownDevice).filter(KnownDevice.user_id == user_id).order_by(KnownDevice.last_seen_at.desc()).all()
     known_locations = db.query(KnownLocation).filter(KnownLocation.user_id == user_id).order_by(KnownLocation.last_seen_at.desc()).all()
     risk_profile = db.get(UserRiskProfile, user_id)
-    # Ngưỡng đang áp cho CHÍNH tài khoản này: ngưỡng nhóm cộng phần nới từ phản hồi "báo nhầm" (nếu có).
+    # Ngưỡng đang áp cho chính tài khoản này: ngưỡng nhóm cộng phần nới từ phản hồi "báo nhầm" (nếu có).
     bands = hybrid_runtime.get_engine().profile.bands
     if risk_profile is not None:
         bands = apply_delta(bands, risk_profile.threshold_delta)

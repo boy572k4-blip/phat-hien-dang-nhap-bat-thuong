@@ -1,9 +1,9 @@
 """Kết nối Redis dùng chung cho phần phát hiện.
 
-Tuần 3 (nhiệm vụ 3.2) module này chứa bộ đếm cửa sổ trượt riêng của tầng 1 (sorted set: đếm lần sai theo tài khoản/IP,
-số tên đăng nhập khác nhau của một IP). Từ MR21 tầng 1 đã gộp vào rule engine v2: mọi cửa sổ thời gian giờ nằm ở
-`app/detection/engine/state.py` (`RedisStore`, cùng kỹ thuật sorted set + cắt theo thời gian SỰ KIỆN, có TTL để khoá không
-sống mãi) — module này chỉ còn giữ MỘT kết nối Redis mà `rule_engine_runtime.build_rule_engine` dùng. Giữ tên module để
+Tuần 3 module này chứa bộ đếm cửa sổ trượt riêng của tầng 1 (sorted set: đếm lần sai theo tài khoản/IP,
+số tên đăng nhập khác nhau của một IP). tầng 1 đã gộp vào rule engine v2: mọi cửa sổ thời gian giờ nằm ở
+`app/detection/engine/state.py` (`RedisStore`, cùng kỹ thuật sorted set + cắt theo thời gian sự kiện, có TTL để khoá không
+sống mãi), module này chỉ còn giữ một kết nối Redis mà `rule_engine_runtime.build_rule_engine` dùng. Giữ tên module để
 test và các script mô phỏng thay `redis_client` bằng fakeredis ở đúng một chỗ như trước.
 """
 

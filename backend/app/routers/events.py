@@ -1,8 +1,8 @@
-"""GET /login-events — bảng log phân trang cho dashboard (nhiệm vụ 4.3),
-có bộ lọc (nâng cấp thêm sau Tuần 7 — dashboard thật cần lọc được khi log
+"""GET /login-events, bảng log phân trang cho dashboard,
+có bộ lọc (nâng cấp thêm sau Tuần 7, dashboard thật cần lọc được khi log
 đã lên tới hàng nghìn bản ghi).
 
-Yêu cầu JWT admin hợp lệ (nhiệm vụ 5.1) — xem app/dependencies.py.
+Yêu cầu JWT admin hợp lệ, xem app/dependencies.py.
 """
 
 from fastapi import APIRouter, Depends, Query
@@ -25,7 +25,7 @@ def list_login_events(
     success: bool | None = Query(None, description="Lọc theo kết quả đăng nhập"),
     action: str | None = Query(
         None, pattern="^(allow|alert|step_up|lock)$",
-        description="Lọc theo hành động mà hybrid risk engine đã quyết định cho lần thử (MR23 — thay mức low/medium/high theo ngưỡng cứng 40/70 của Tuần 4)",
+        description="Lọc theo hành động mà hybrid risk engine đã quyết định cho lần thử (thay mức low/medium/high theo ngưỡng cứng 40/70)",
     ),
     is_synthetic: bool | None = Query(None, description="True = chỉ dữ liệu giả lập, False = chỉ dữ liệu thật"),
     db: Session = Depends(get_db),
@@ -40,8 +40,8 @@ def list_login_events(
     if is_synthetic is not None:
         query = query.filter(LoginEvent.is_synthetic.is_(is_synthetic))
     if action is not None:
-        # Lọc theo hành động ĐÃ LƯU của từng lần thử, không tính lại từ điểm: hành động đã phản ánh ngưỡng riêng của tài
-        # khoản (MR15) và hành động tối thiểu của luật (MR21) — hai thứ một ngưỡng điểm cố định không thấy được.
+        # Lọc theo hành động đã lưu của từng lần thử, không tính lại từ điểm: hành động đã phản ánh ngưỡng riêng của tài
+        # khoản và hành động tối thiểu của luật, hai thứ một ngưỡng điểm cố định không thấy được.
         query = query.filter(LoginEvent.hybrid_action == action)
 
     query = query.order_by(LoginEvent.created_at.desc())

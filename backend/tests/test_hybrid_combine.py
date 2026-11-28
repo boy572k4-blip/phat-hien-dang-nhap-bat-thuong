@@ -1,6 +1,6 @@
-"""MR11 — bộ gộp hybrid risk engine: noisy-OR, gộp luật/danh tiếng/ML thành điểm 0-100 và hành động, giải thích.
-MR21 — hành động tối thiểu của luật xác định (`RuleSpec.min_action`), thay cơ chế "luật ghi đè" riêng của blocklist.
-MR22 — nguồn thứ hai của nhóm ML (`ml_geo`, mô hình địa lý-thời gian), gộp với `hybrid_cp2` bằng max."""
+"""Bộ gộp hybrid risk engine: noisy-OR, gộp luật/danh tiếng/ML thành điểm 0-100 và hành động, giải thích.
+hành động tối thiểu của luật xác định (`RuleSpec.min_action`), thay cơ chế "luật ghi đè" riêng của blocklist.
+nguồn thứ hai của nhóm ML (`ml_geo`, mô hình địa lý-thời gian), gộp với `hybrid_cp2` bằng max."""
 
 import math
 
@@ -23,7 +23,7 @@ def weights(entries: dict[str, float], default=0.05) -> RuleWeights:
 
 
 def spec(rule_id: str, min_action: str | None, category: str = "Đoán và dò mật khẩu") -> RuleSpec:
-    """Luật giả trong sổ đăng ký riêng: kiểm cơ chế `min_action` mà không phụ thuộc mức đang đặt cho luật thật (MR25 sẽ chốt lại)."""
+    """Luật giả trong sổ đăng ký riêng: kiểm cơ chế `min_action` mà không phụ thuộc mức đang đặt cho luật thật ( sẽ chốt lại)."""
     return RuleSpec(
         id=rule_id, title=f"luật {rule_id}", category=category, severity="high", techniques=(), description="", params=(), needs=(),
         default_mode="enforce", evaluate=lambda ctx: None, min_action=min_action,
@@ -77,7 +77,7 @@ def test_rules_and_ml_combine_via_noisy_or_and_action_follows_the_score():
 
 
 def test_the_two_models_combine_by_max_not_noisy_or():
-    """MR22: `hybrid_cp2` và mô hình địa lý-thời gian cùng thấy "thiết bị/vị trí mới" — noisy-OR sẽ đếm một tín hiệu hai
+    """`Hybrid_cp2` và mô hình địa lý-thời gian cùng thấy "thiết bị/vị trí mới", noisy-OR sẽ đếm một tín hiệu hai
     lần. Nhóm ML lấy max; mô hình thua vẫn được liệt kê để giải thích nhưng không đổi điểm."""
     result = combine_risk(ml_probability=0.3, hits=[], weights=weights({}), bands=BANDS, ml_geo_probability=0.2)
     assert result.probability == pytest.approx(0.3) and result.ml_probability == 0.3 and result.ml_geo_probability == 0.2
@@ -123,7 +123,7 @@ def test_reputation_and_other_rules_are_combined_separately_then_merged():
 
 
 def test_reputation_rules_describe_one_ip_so_the_group_takes_the_max_not_noisy_or():
-    """MR25: VPN thuê máy chủ ở trung tâm dữ liệu khớp cả `vpn_ip` lẫn `datacenter_ip` — một sự thật về IP, không phải hai."""
+    """VPN thuê máy chủ ở trung tâm dữ liệu khớp cả `vpn_ip` lẫn `datacenter_ip`, một sự thật về IP, không phải hai."""
     result = combine_risk(ml_probability=None, hits=[hit("vpn_ip"), hit("datacenter_ip")], weights=weights({"vpn_ip": 0.2, "datacenter_ip": 0.3}), bands=BANDS)
     assert result.reputation_probability == pytest.approx(0.3) and result.score == 30
     assert {c.source for c in result.contributions} == {"vpn_ip", "datacenter_ip"}  # bên thua vẫn được liệt kê để giải thích
@@ -132,7 +132,7 @@ def test_reputation_rules_describe_one_ip_so_the_group_takes_the_max_not_noisy_o
 def test_reputation_category_constant_is_a_real_registry_category():
     assert REPUTATION_CATEGORY in CATEGORIES
     assert {rid for rid, spec in REGISTRY.items() if spec.category == REPUTATION_CATEGORY} == {
-        "tor_exit", "datacenter_ip", "vpn_ip", "blocklist_hit", "anonymizer_new_device",  # MR29: luật kết hợp cùng nhóm (gộp bằng max)
+        "tor_exit", "datacenter_ip", "vpn_ip", "blocklist_hit", "anonymizer_new_device",  # Luật kết hợp cùng nhóm (gộp bằng max)
     }
 
 
@@ -141,14 +141,14 @@ def test_two_rules_in_the_same_group_combine_via_noisy_or_not_just_the_max():
     assert result.rule_probability == pytest.approx(1 - 0.7 * 0.7) and result.rule_probability > 0.3  # nhiều hơn từng luật riêng lẻ
 
 
-# ------------------------------------------------------------------------------------------------ hành động tối thiểu (MR21)
+# ------------------------------------------------------------------------------------------------ hành động tối thiểu
 
 
 def test_a_rule_with_a_min_action_forces_that_action_whatever_its_weight():
-    """Trọng số 1% một mình chỉ cho điểm 1 (allow) — luật xác định vẫn phải tự cảnh báo được: đúng lý do MR21 tồn tại."""
+    """Trọng số 1% một mình chỉ cho điểm 1 (allow), luật xác định vẫn phải tự cảnh báo được: đúng lý do tồn tại."""
     result = combine_risk(ml_probability=None, hits=[hit("forces_alert")], weights=weights({"forces_alert": 0.01}), bands=BANDS, registry=CUSTOM)
     assert result.action == "alert" and result.overridden_by == "forces_alert"
-    assert result.probability == pytest.approx(0.01)  # xác suất của bằng chứng KHÔNG bị nâng — chỉ điểm hiển thị bị nâng
+    assert result.probability == pytest.approx(0.01)  # xác suất của bằng chứng không bị nâng, chỉ điểm hiển thị bị nâng
     assert result.score == BANDS.alert_at  # nâng lên ngưỡng thấp nhất của hành động, để điểm và hành động không mâu thuẫn
 
 
@@ -159,7 +159,7 @@ def test_lock_as_a_min_action_replaces_the_old_blocklist_override():
 
 def test_a_min_action_never_lowers_what_the_score_already_reached():
     result = combine_risk(ml_probability=0.9, hits=[hit("forces_alert")], weights=weights({"forces_alert": 0.1}), bands=BANDS, registry=CUSTOM)
-    assert result.action == "lock" and result.overridden_by is None  # điểm 91 tự đạt lock — luật không phải lý do
+    assert result.action == "lock" and result.overridden_by is None  # điểm 91 tự đạt lock, luật không phải lý do
     assert result.score == round(100 * (1 - 0.1 * 0.9))
 
 
@@ -170,7 +170,7 @@ def test_the_heaviest_min_action_wins_when_several_rules_force():
 
 
 def test_shadow_hits_count_as_evidence_but_never_force_an_action():
-    """MR21: định nghĩa mới của shadow — vẫn là bằng chứng có trọng số, nhưng không tự ép hành động."""
+    """Định nghĩa mới của shadow, vẫn là bằng chứng có trọng số, nhưng không tự ép hành động."""
     shadow = combine_risk(ml_probability=None, hits=[hit("forces_lock", mode="shadow")], weights=weights({"forces_lock": 0.3}), bands=BANDS, registry=CUSTOM)
     assert shadow.reputation_probability == pytest.approx(0.3) and shadow.score == 30 and shadow.action == "alert"  # theo điểm
     assert shadow.overridden_by is None
@@ -182,20 +182,20 @@ def test_rules_without_a_min_action_only_ever_contribute_their_weight():
 
 
 def test_the_real_registry_ships_the_min_actions_settled_by_mr25():
-    """MR25 chốt bằng số đo báo nhầm trên bộ đánh giá MR24 (docs/rule-recalibration.md): giữ cả năm mức tạm thời của MR21.
+    """ Chốt bằng số đo báo nhầm trên bộ kịch bản có nhãn (docs/rule-recalibration.md): giữ cả năm mức tạm thời.
     Đổi mức thì sửa cả test này."""
     forcing = {rule_id: s.min_action for rule_id, s in REGISTRY.items() if s.min_action is not None}
     assert forcing == {
         "brute_force": "alert", "credential_stuffing": "alert", "impossible_travel": "alert",
         "success_after_failures": "step_up", "blocklist_hit": "lock",
-        "password_spray_slow": "alert",  # MR27: chỉ phạm vi IP, kèm điều kiện tỉ lệ thành công
-        "otp_guessing": "lock", "blocked_retry": "step_up",  # MR28
-        "anonymizer_new_device": "step_up",  # MR29
+        "password_spray_slow": "alert",  # Chỉ phạm vi IP, kèm điều kiện tỉ lệ thành công
+        "otp_guessing": "lock", "blocked_retry": "step_up",  #
+        "anonymizer_new_device": "step_up",  #
     }
 
 
 def test_a_hit_that_may_not_force_is_still_weighted_evidence():
-    """MR27: lần khớp `forces=False` (phạm vi ASN) góp trọng số như thường nhưng không ép hành động tối thiểu của luật."""
+    """Lần khớp `forces=False` (phạm vi ASN) góp trọng số như thường nhưng không ép hành động tối thiểu của luật."""
     wide = RuleHit("credential_stuffing", "high", "", {"scope": "asn"}, "enforce", (), False)
     narrow = RuleHit("credential_stuffing", "high", "", {"scope": "ip"}, "enforce", (), True)
     w = weights({"credential_stuffing": 0.1})
@@ -219,7 +219,7 @@ def test_a_duplicated_hit_for_the_same_rule_is_only_counted_once():
 
 
 def test_shadow_mode_hits_still_count_as_evidence():
-    """Shadow vẫn là bằng chứng có trọng số (MR21: chỉ không được ép hành động tối thiểu — luật này cũng không có mức nào)."""
+    """Shadow vẫn là bằng chứng có trọng số (chỉ không được ép hành động tối thiểu, luật này cũng không có mức nào)."""
     enforce = combine_risk(ml_probability=None, hits=[hit("country_hop", mode="enforce")], weights=weights({"country_hop": 0.3}), bands=BANDS)
     shadow = combine_risk(ml_probability=None, hits=[hit("country_hop", mode="shadow")], weights=weights({"country_hop": 0.3}), bands=BANDS)
     assert enforce.score == shadow.score == 30
