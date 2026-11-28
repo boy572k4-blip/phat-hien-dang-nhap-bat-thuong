@@ -127,3 +127,9 @@ button:disabled {
   color: var(--danger);
   font-weight: 500;
 }
+
+/* Biểu đồ (Recharts) nhận focus khi bấm chuột: bỏ khung viền lúc đó, vẫn giữ khi di chuyển bằng bàn phím. */
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible) {
+  outline: none;
+}

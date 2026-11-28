@@ -4,8 +4,10 @@ import { CartesianGrid, Cell, ReferenceArea, ResponsiveContainer, Scatter, Scatt
 
 import { ACTION_COLORS, ACTION_LABELS, actionLabel, NO_SCORE_COLOR } from "../services/risk";
 
-// Điểm rủi ro các lần đăng nhập gần đây của MỘT tài khoản. Trục ngang là thứ tự lần đăng nhập (cũ bên trái, mới bên phải)
-// để lịch sử nhiều ngày và các lần thử dồn trong vài phút đều đọc được. Lần không có điểm (lịch sử nạp sẵn) nằm ở đáy.
+// Điểm rủi ro các lần đăng nhập gần đây của MỘT tài khoản. Trục ngang là THỨ TỰ lần đăng nhập (#1 cũ nhất), không phải
+// thời gian: lịch sử trải nhiều tuần còn các lần thử mới có thể dồn trong vài phút, trục thời gian sẽ ép chúng chồng lên
+// nhau. Nhãn trục vì vậy ghi số thứ tự; ngày giờ thật xem ở chú thích khi rê chuột và dòng khoảng ngày bên dưới.
+// Lần không có điểm (lịch sử nạp sẵn) nằm ở đáy.
 const BAND_AREAS = [
   { from: "alert_at", to: "step_up_at", label: "cảnh báo", color: ACTION_COLORS.alert },
   { from: "step_up_at", to: "lock_at", label: "xác thực thêm", color: ACTION_COLORS.step_up },
@@ -17,7 +19,7 @@ function ChartTooltip({ active, payload }) {
   const p = payload[0].payload;
   return (
     <div className="user-risk-chart__tooltip">
-      {new Date(p.t).toLocaleString("vi-VN")}, {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
+      Lần #{p.i + 1}: {new Date(p.t).toLocaleString("vi-VN")}, {p.success ? "đúng mật khẩu" : "sai mật khẩu"}
       <br />
       {p.scored ? (
         <>
@@ -40,12 +42,8 @@ export default function UserRiskChart({ timeline, bands, personal }) {
   });
   const scoredCount = (action) => points.filter((p) => p.scored && p.action === action).length;
   const history = points.filter((p) => !p.scored).length;
-  const sameDay = points.length > 0 && new Date(points[0].t).toDateString() === new Date(points[points.length - 1].t).toDateString();
   const ticks = points.length <= 6 ? points.map((p) => p.i) : Array.from({ length: 6 }, (_, k) => Math.round((k * (points.length - 1)) / 5));
-  const tickLabel = (i) => {
-    const d = new Date(points[i]?.t);
-    return sameDay ? d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : `${d.getDate()}/${d.getMonth() + 1}`;
-  };
+  const fmt = (t) => new Date(t).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
   if (points.length === 0) return <p className="user-risk-chart__empty">Chưa có lần đăng nhập nào.</p>;
 
@@ -87,7 +85,7 @@ export default function UserRiskChart({ timeline, bands, personal }) {
               domain={[-0.5, points.length - 0.5]}
               ticks={ticks}
               interval={0}
-              tickFormatter={tickLabel}
+              tickFormatter={(i) => `#${i + 1}`}
               tick={{ fontSize: 10 }}
             />
             <YAxis type="number" dataKey="score" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 10 }} />
@@ -102,7 +100,8 @@ export default function UserRiskChart({ timeline, bands, personal }) {
         </ResponsiveContainer>
       </div>
       <p className="user-risk-chart__caption">
-        Mỗi chấm là một lần đăng nhập ({points.length} lần gần nhất), cũ bên trái, mới bên phải.
+        Trục ngang là thứ tự lần đăng nhập (#1 cũ nhất, #{points.length} mới nhất), không chia theo thời gian. Từ{" "}
+        {fmt(points[0].t)} đến {fmt(points[points.length - 1].t)}; rê chuột vào chấm để xem giờ chính xác.
       </p>
     </div>
   );
