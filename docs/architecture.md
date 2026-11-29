@@ -72,8 +72,8 @@ Năm bước (`pipeline.py`), mỗi bước cô lập lỗi bằng SAVEPOINT, m�
    cold-start), bỏ qua lần đăng nhập lại cùng IP + thiết bị trong 30 phút (cùng phiên).
 4. **Gộp điểm** (mục 4) theo ngưỡng của nhóm hoặc ngưỡng riêng của tài khoản (học từ phản hồi "Đúng/Báo nhầm").
 5. **Hành động**: hành động khác "cho qua" tạo hoặc cập nhật một cảnh báo cho sự cố (các lần thử liên tiếp ≤ 15 phút gộp lại), kèm họ
-   tấn công gợi ý, độ ưu tiên và danh sách bằng chứng; `step_up` → mã OTP; `lock` → khoá tạm tài khoản (nếu có thật) hoặc IP; nhiều tài
-   khoản cùng hạ tầng → chiến dịch. Lần đăng nhập thành công cập nhật hồ sơ tài khoản sau khi chấm.
+   tấn công gợi ý, độ ưu tiên và danh sách bằng chứng; `step_up` → mã OTP; `lock` → khoá tạm 30 phút: mật khẩu đúng thì khoá tài
+   khoản, mật khẩu sai thì chặn IP nguồn (mục 4); nhiều tài khoản cùng hạ tầng → chiến dịch. Lần đăng nhập thành công cập nhật hồ sơ tài khoản sau khi chấm.
 
 ## 3. Hai mô hình học máy
 
@@ -101,6 +101,24 @@ P                  = noisy-OR( P(luật), P(danh tiếng), P(ML) );   điểm = 
 điểm < 32: cho qua · 32–57: cảnh báo · 58–69: xác thực thêm (OTP) · ≥ 70: khoá tạm
 ```
 
+Ba ngưỡng là **mức rủi ro**, tự sinh bởi `ml/rba/hybrid_calibrate.py` trên đăng nhập hợp lệ của RBA cho tỉ lệ báo nhầm 1% / 0,1% /
+0,01% ([`hybrid-risk-engine.md`](hybrid-risk-engine.md)). Khi chạy thật, pipeline áp thêm **chính sách phản ứng theo kết quả mật khẩu**
+(`password_ok` trong `hybrid/combine.py`), nên ngưỡng có hiệu lực là:
+
+| Lần thử | Cho qua | Cảnh báo | Xác thực thêm (OTP) | Khoá |
+|---|---|---|---|---|
+| Mật khẩu **đúng** | < 32 | 32–57 | từ 58 | chỉ khi có bằng chứng mạnh: đoán OTP liên tục, nguồn trong danh sách chặn, Tor (≥ 70) |
+| Mật khẩu **sai** | < 32 | 32–57 | không áp dụng (không có OTP để hỏi) | từ 58 |
+
+- Mật khẩu đúng mà điểm ≥ 70 nhưng không có bằng chứng mạnh: hạ xuống OTP, điểm hiển thị 69. Người nhập đúng có thể chính là chủ tài
+  khoản (gõ sai vài lần rồi nhớ ra, vừa bị khoá nhầm); OTP chặn được kẻ chỉ có mật khẩu.
+- Mật khẩu sai mà điểm 58–69: nâng lên khoá, điểm hiển thị 70.
+- **Khoá ai**: mật khẩu đúng thì khoá tài khoản (người thử có mật khẩu, đổi IP là vào được). Mật khẩu sai thì chặn **IP nguồn**, không
+  khoá tài khoản đang bị thử: nếu không, gửi vài request sai bằng script là khoá được tài khoản của bất kỳ ai trong 30 phút, còn kẻ
+  tấn công vẫn tự do. Hai ngoại lệ vẫn khoá tài khoản: dò mật khẩu phân tán (mỗi IP chỉ vài lần nên chặn IP vô ích) và đoán OTP liên
+  tục. Tên đăng nhập không tồn tại: chặn IP.
+- Các phép đo ngoại tuyến (`ml/`) không truyền cờ mật khẩu nên vẫn đo mức rủi ro thuần, không đổi.
+
 - **Trọng số luật** = xác suất tấn công khi luật khớp, đo trên RBA hoặc trên bộ kịch bản có nhãn, kèm khoảng tin cậy và
   nguồn trong `app/detection/hybrid/profiles/rba_calibrated.json`. Hai trần chính sách: luật đo trên bộ tự dựng **≤ 0,57** (một mình chỉ
   đủ cảnh báo); VPN/datacenter **≤ 0,31** (một mình không cảnh báo, quá nhiều người dùng thật).
@@ -110,8 +128,8 @@ P                  = noisy-OR( P(luật), P(danh tiếng), P(ML) );   điểm = 
 - **Chế độ luật**: 19 luật "bật", 5 luật "theo dõi" (`datacenter_ip`, `vpn_ip`, `country_hop`, `rare_network_login`, `regular_rhythm`) -
   luật theo dõi vẫn là bằng chứng có trọng số nhưng không được ép hành động.
 - **Ai quyết định gì**: luật gánh các kiểu tấn công đã biết và ép hành động cho trường hợp chắc chắn; mô hình gánh "lạ so với thói quen"
-  mà không luật nào thấy (kẻ giả mạo tinh vi, proxy cùng nước). `ml_geo` một mình tối đa cảnh báo; **`hybrid_cp2` một mình đủ OTP/khoá
-  khi xác suất của nó vượt ngưỡng**: trên bộ kịch bản, riêng `hybrid_cp2` làm 0,15% lần đăng nhập hợp lệ bị cảnh báo
+  mà không luật nào thấy (kẻ giả mạo tinh vi, proxy cùng nước). `ml_geo` một mình tối đa cảnh báo; **`hybrid_cp2` một mình đủ OTP
+  khi xác suất của nó vượt ngưỡng** (khoá thì theo chính sách ở trên): trên bộ kịch bản, riêng `hybrid_cp2` làm 0,15% lần đăng nhập hợp lệ bị cảnh báo
   ([`vn-recalibration.md`](vn-recalibration.md)).
 
 ## 5. Số đo chính (chi tiết ở tài liệu dẫn)
@@ -122,7 +140,7 @@ P                  = noisy-OR( P(luật), P(danh tiếng), P(ML) );   điểm = 
 | Người dùng hợp lệ (3.846 lần thử, gồm ca khó) | 27,1% bị cảnh báo (chỉ quản trị viên thấy), 1,35% bị đòi OTP/khoá | [`combined-rules.md`](combined-rules.md) |
 | Log thật LANL (tấn công thật của red team) | AUC user-ngày 0,873; xem 200 người/ngày bắt 12,6% | [`lanl-validation.md`](lanl-validation.md) |
 | Độ trễ `/login` | trung vị 311 ms (bcrypt ~210 ms), 10 đồng thời p95 791 ms; soak 60 phút 0 lỗi | [`acceptance-mr34.md`](acceptance-mr34.md) |
-| Kiểm thử | 931 test, phủ mã chạy thật `app/` 96–98% | [`acceptance-mr34.md`](acceptance-mr34.md) |
+| Kiểm thử | 933 test, phủ mã chạy thật `app/` 96–98% | [`acceptance-mr34.md`](acceptance-mr34.md) |
 
 ## 6. Giới hạn đã biết
 

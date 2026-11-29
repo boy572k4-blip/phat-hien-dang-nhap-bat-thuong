@@ -271,8 +271,10 @@ def _respond(db: Session, *, event: LoginEvent, alert: Alert, risk: RiskResult, 
 
     if risk.action == "lock":
         # Khoá áp dụng cho mọi lần thử dẫn tới "lock", kể cả lần sai mật khẩu (chạy nền, không có HTTP nào đang chờ).
-        # Nâng từ xác thực thêm vì mật khẩu sai: khoá nguồn tấn công (IP), không khoá tài khoản đang bị thử.
-        kind, value = ("ip", ip) if risk.upgraded_from is not None else lock_kind_and_value(user_id=event.user_id, username=username, ip=ip)
+        # Mật khẩu sai: khoá nguồn tấn công (IP), không khoá tài khoản đang bị thử, trừ dò phân tán/đoán OTP (xem hàm).
+        kind, value = lock_kind_and_value(
+            user_id=event.user_id, username=username, ip=ip, password_ok=bool(event.success), evidence={c.source for c in risk.contributions},
+        )
         new_expiry = event.created_at + LOCK_TTL
         # "lock" có thể đến từ chính blocklist_hit (mục đã có sẵn), UniqueConstraint(kind, value): tái dùng mục cũ, chỉ
         # GIA hạn nếu lần khoá này đi xa hơn (không bao giờ rút ngắn một mục dài hơn/vĩnh viễn).

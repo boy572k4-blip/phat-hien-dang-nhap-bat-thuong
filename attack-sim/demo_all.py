@@ -74,7 +74,7 @@ def scenarios(base_url: str, delay: str) -> list[tuple[str, str, str, callable]]
          "cảnh báo 'Danh tiếng hạ tầng' (tor_exit) — Tor là bằng chứng mạnh nên mật khẩu đúng vẫn bị khoá",
          lambda: print(f"  user014 từ {tor_ip}: {_login(base_url, 'user014', PASSWORD, tor_ip)}")),
         ("Công cụ tự động (script)", "user015 bị thử mật khẩu bằng script python-httpx từ IP 203.0.113.50",
-         "cảnh báo 'Tự động hoá' (scripted_client) — khoá ngay lần thử đầu",
+         "cảnh báo 'Tự động hoá' (scripted_client) — chặn IP nguồn ngay lần thử đầu (sai mật khẩu nên chặn nguồn, user015 không bị khoá)",
          lambda: _script("brute_force.py", "--target", "user015", "--attempts", "2", "--tool-ua", "--source-ip", "203.0.113.50", *common)),
         ("Mật khẩu đúng nhưng qua datacenter + thiết bị lạ", f"user016 đăng nhập ĐÚNG mật khẩu từ máy chủ thuê {datacenter_ip}",
          "phải nhập OTP — cảnh báo 'Danh tiếng hạ tầng': người có mật khẩu bị lộ thường giấu nguồn bằng VPN/VPS",

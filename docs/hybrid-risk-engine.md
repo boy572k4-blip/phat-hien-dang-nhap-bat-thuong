@@ -108,10 +108,19 @@ của `blocked_retry` ("ép xác thực thêm chứ không khoá lại"); đăng
 nhập đúng mật khẩu có thể chính là chủ tài khoản; OTP chặn được kẻ chỉ có mật khẩu mà không khoá nhầm chủ tài khoản. Kẻ cứ đoán
 mã OTP thì sau 10 lần sai bị `otp_guessing` khoá.
 
+Ngưỡng có hiệu lực sau chính sách này: mật khẩu đúng thì cảnh báo từ 32, OTP từ 58, khoá chỉ khi có bằng chứng mạnh; mật khẩu
+sai thì cảnh báo từ 32, khoá từ 58 (xem đoạn dưới). Mốc 70 vẫn là ranh giới mức rủi ro "khoá" trong mọi phép đo ở mục 2–4.
+
 Chiều ngược lại: lần thử nhập **sai** mật khẩu mà điểm ở mức xác thực thêm (vd nhồi thông tin: 5 tài khoản, 10 lần sai trong 5
 phút được 60 điểm) thì không có OTP nào để hỏi, xác thực thêm chỉ còn là một dòng cảnh báo trong khi kẻ tấn công cứ thử tiếp. Hành
 động nâng lên khoá và khoá **IP nguồn**, không khoá tài khoản đang bị thử (tài khoản đó là nạn nhân); điểm hiển thị nâng lên ngưỡng
 khoá, cảnh báo ghi "Mật khẩu sai nên không thể hỏi mã OTP: khoá IP nguồn thay cho xác thực thêm".
+
+**Khoá ai** (`lock_kind_and_value`, `app/detection/response_execution.py`): mọi lần khoá do mật khẩu sai đều chặn IP nguồn, kể cả
+khi điểm vượt 70. Trước đây điểm ≥ 70 khoá tài khoản đang bị thử: đo ngày 29/11/2026 bằng `attack-sim/demo_all.py` kịch bản 6, chỉ 2
+request sai bằng script là tài khoản `user015` bị khoá 30 phút, kẻ tấn công vẫn tự do thử tài khoản khác. Ngoại lệ vẫn khoá tài khoản:
+`distributed_bruteforce` (mỗi IP chỉ vài lần, chặn IP vô ích) và `otp_guessing` (người thử đã có mật khẩu). Mật khẩu đúng với bằng
+chứng mạnh thì khoá tài khoản như cũ.
 
 Chính sách không đổi xác suất của bằng chứng; điểm hiển thị hạ xuống ngay dưới ngưỡng khoá để điểm và hành động không mâu thuẫn
 (cùng cách nâng điểm khi luật ép mức tối thiểu), và cảnh báo ghi rõ "Mật khẩu đúng nên chỉ yêu cầu xác thực thêm thay vì

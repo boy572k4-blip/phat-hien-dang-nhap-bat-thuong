@@ -28,11 +28,27 @@ OTP_MAX_ATTEMPTS = 5
 OTP_CODE_LENGTH = 6
 
 
-def lock_kind_and_value(*, user_id: int | None, username: str, ip: str) -> tuple[str, str]:
-    """(`kind`, `value`) cho `BlocklistEntry` khi hành động là "lock", "Khoá tạm tài KHOẢN" (`kind="username"`) khi
-    tài khoản tồn tại; "chặn IP" (`kind="ip"`) khi không (tên đăng nhập không tồn tại thì không có tài khoản nào để
-    khoá, hạ tầng, IP, là thứ duy nhất còn lại đáng chặn)."""
-    if user_id is not None:
+# Bằng chứng chỉ chặn được bằng cách khoá tài khoản, kể cả khi lần thử sai mật khẩu: dò mật khẩu phân tán (mỗi IP chỉ vài lần
+# nên khoá IP vô ích) và đoán OTP liên tục (người thử đã có mật khẩu).
+ACCOUNT_SCOPED_RULES = frozenset({"distributed_bruteforce", "otp_guessing"})
+
+
+def lock_kind_and_value(
+    *, user_id: int | None, username: str, ip: str, password_ok: bool = True, evidence: frozenset[str] | set[str] = frozenset(),
+) -> tuple[str, str]:
+    """(`kind`, `value`) cho `BlocklistEntry` khi hành động là "lock".
+
+    - Mật khẩu đúng và tài khoản tồn tại: khoá tạm tài khoản (`kind="username"`). Người thử có mật khẩu, khoá IP thì họ
+      đổi IP là vào được.
+    - Mật khẩu sai: chặn IP nguồn (`kind="ip"`). Người thử không có mật khẩu; khoá tài khoản lúc này chỉ giúp kẻ xấu khoá
+      được tài khoản của người khác (gửi vài request bằng script là chủ tài khoản bị khoá 30 phút) trong khi chính kẻ đó vẫn
+      tự do chuyển sang tài khoản khác. Ngoại lệ: bằng chứng trong `ACCOUNT_SCOPED_RULES` thì vẫn khoá tài khoản.
+    - Tên đăng nhập không tồn tại: không có tài khoản nào để khoá, chặn IP.
+
+    `evidence`: mã các nguồn bằng chứng của lần thử (`Contribution.source`)."""
+    if user_id is None:
+        return "ip", ip
+    if password_ok or ACCOUNT_SCOPED_RULES & set(evidence):
         return "username", username
     return "ip", ip
 

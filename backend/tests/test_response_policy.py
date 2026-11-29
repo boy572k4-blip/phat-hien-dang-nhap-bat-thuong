@@ -46,3 +46,16 @@ def test_a_correct_password_at_the_same_risk_is_asked_for_an_otp(client, db_sess
 
     assert body["step_up_required"] is True
     assert db_session.query(BlocklistEntry).count() == 0
+
+
+def test_a_wrong_password_scored_at_lock_still_locks_only_the_ip_so_the_owner_can_log_in(client, db_session, monkeypatch):
+    """Kẻ xấu gõ sai vài lần bằng script (điểm vượt ngưỡng khoá) không được làm chủ tài khoản bị khoá."""
+    _setup(db_session, monkeypatch, ml_probability=0.9)  # 90: mức khoá
+
+    assert _login(client, "sai-mat-khau").status_code == 401
+    assert {(b.kind, b.value) for b in db_session.query(BlocklistEntry).all()} == {("ip", ATTACKER_IP)}
+
+    monkeypatch.setattr("app.routers.auth.resolve_client_ip", lambda request: "198.51.100.20")  # chủ tài khoản, IP khác
+    owner = _login(client, PASSWORD)
+    assert owner.status_code == 200 and owner.json()["step_up_required"] is True  # không bị chặn; rủi ro cao nên hỏi OTP
+

@@ -11,6 +11,15 @@ def test_lock_targets_the_ip_when_the_account_does_not_exist():
     assert lock_kind_and_value(user_id=None, username="ghost", ip="1.2.3.4") == ("ip", "1.2.3.4")
 
 
+def test_a_wrong_password_locks_the_source_ip_not_the_victim_account():
+    """Không để kẻ xấu khoá tài khoản người khác chỉ bằng vài lần gõ sai; trừ dò phân tán và đoán OTP."""
+    assert lock_kind_and_value(user_id=1, username="alice", ip="1.2.3.4", password_ok=False) == ("ip", "1.2.3.4")
+    assert lock_kind_and_value(user_id=1, username="alice", ip="1.2.3.4", password_ok=False, evidence={"scripted_client", "ml"}) == ("ip", "1.2.3.4")
+    assert lock_kind_and_value(user_id=1, username="alice", ip="1.2.3.4", password_ok=False, evidence={"distributed_bruteforce"}) == ("username", "alice")
+    assert lock_kind_and_value(user_id=1, username="alice", ip="1.2.3.4", password_ok=False, evidence={"otp_guessing"}) == ("username", "alice")
+    assert lock_kind_and_value(user_id=1, username="alice", ip="1.2.3.4", password_ok=True) == ("username", "alice")
+
+
 def test_generated_otp_code_has_the_right_length_and_is_numeric():
     code = generate_otp_code()
     assert len(code) == OTP_CODE_LENGTH and code.isdigit()

@@ -59,7 +59,7 @@ cd attack-sim
 | 3 | Tab web app: `user020` sai mật khẩu 5 lần rồi đúng | Không vào thẳng được, màn hình OTP; nhập sai mã → bị từ chối; nhập mã đúng → vào được. Dashboard: cảnh báo "Dò mật khẩu… 5 lần sai/5 phút" kèm giải thích | 2' |
 | 4 | `demo_all.py`, kịch bản 1–2 | Dò mật khẩu chỉ **cảnh báo** (người quên mật khẩu cũng vậy); dò danh sách tài khoản thì **khoá IP**, panel "Khoá tạm & chặn" có IP | 2' |
 | 5 | Kịch bản 3–4 | Đoán trúng mật khẩu sau chuỗi sai → OTP; di chuyển TP.HCM → Brisbane trong vài giây → OTP (mật khẩu đúng), **bản đồ vẽ đường nối** | 2' |
-| 6 | Kịch bản 5–7 | Tor → khoá dù đúng mật khẩu (nếu điểm vượt 70); script tự động → khoá ngay (lần thử sai mật khẩu); datacenter + thiết bị lạ → OTP. Mở một cảnh báo: "Bằng chứng" liệt kê luật + hai mô hình học máy với tỉ lệ đóng góp | 2' |
+| 6 | Kịch bản 5–7 | Tor → khoá dù đúng mật khẩu (nếu điểm vượt 70); script tự động → chặn IP ngay (sai mật khẩu nên chặn nguồn, không khoá tài khoản bị thử); datacenter + thiết bị lạ → OTP. Mở một cảnh báo: "Bằng chứng" liệt kê luật + hai mô hình học máy với tỉ lệ đóng góp | 2' |
 | 7 | Bấm "Mở khoá" một mục; bấm "Đúng" / "Báo nhầm" một cảnh báo | Quản trị viên có quyền cuối; phản hồi được ghi để chỉnh ngưỡng riêng từng tài khoản | 1' |
 | 8 | Trang Chiến dịch → Luật → bấm một chấm trên biểu đồ (hoặc tên tài khoản) | Cảnh báo gom theo IP; bật/tắt, chỉnh ngưỡng luật không cần sửa code; hồ sơ rủi ro từng người với biểu đồ điểm các lần đăng nhập (lịch sử xám ở đáy, lần bất thường vọt lên vùng màu) | 1' |
 
@@ -90,5 +90,11 @@ Muốn demo cổng quản trị tự bảo vệ: đăng xuất, nhập sai mật
   ([`lanl-validation.md`](lanl-validation.md)).
 - **"Điểm 69 sao chỉ hỏi OTP mà không khoá?"**: Mật khẩu đúng nên hệ thống hạ khoá xuống xác thực thêm (cảnh báo ghi rõ câu này). Khoá
   người nhập đúng mật khẩu sẽ khoá nhầm chủ tài khoản và cho kẻ tấn công cách giữ họ ngoài cửa; OTP chặn được kẻ chỉ có mật khẩu.
+- **"Kẻ xấu cố tình gõ sai để khoá tài khoản người khác được không?"**: Không. Lần thử sai mật khẩu bị khoá thì hệ thống chặn IP nguồn,
+  không khoá tài khoản đang bị thử; chủ tài khoản đăng nhập từ nơi khác vẫn được. Chỉ khoá tài khoản khi bị dò từ nhiều IP cùng lúc
+  hoặc khi người thử đã có mật khẩu và đoán OTP.
+- **"Ngưỡng 32/58/70 lấy từ đâu?"**: Tự tính trên đăng nhập hợp lệ của bộ dữ liệu RBA (học thuật, tổng hợp) cho tỉ lệ báo nhầm 1% /
+  0,1% / 0,01%, không đặt tay. Trên lưu lượng hợp lệ mô phỏng sát thực tế, 19–27% lần thử bị cảnh báo (chủ yếu VPN, đi công tác, máy
+  mới, đêm) nhưng cảnh báo chỉ quản trị viên thấy; 1,4–1,7% bị hỏi OTP, phần lớn là người quên mật khẩu.
 - **"Kẻ tấn công cứ đoán OTP thì sao?"**: Sai 10 mã (hai lượt OTP) thì luật đoán OTP liên tục khoá tài khoản ở lần đăng nhập kế tiếp.
 - **"Demo hỏng thì sao?"**: `reset.ps1` đưa về trạng thái sạch trong ~1 phút; `start.ps1` kiểm tra 15 điều kiện trước khi mở.
