@@ -26,6 +26,14 @@ pipeline thật: cộng noisy-OR thì bằng chứng dưới ngưỡng của t�
 Nam (lệch phân phối đã biết) và biến đăng nhập bình thường thành cảnh báo. Mô hình thua vẫn được liệt kê trong
 `contributions` (cùng chiều, để giải thích) nhưng không đổi điểm.
 
+Mật khẩu đúng (`password_ok`): điểm chạm mức khoá nhưng không có bằng chứng mạnh thì chỉ yêu cầu xác thực thêm. Người nhập
+đúng mật khẩu có thể chính là chủ tài khoản (gõ sai vài lần rồi nhớ ra, vừa bị khoá nhầm, đăng nhập lại nhiều lần); OTP
+chặn được kẻ chỉ có mật khẩu mà không giữ chủ tài khoản ngoài cửa. Khoá khi mật khẩu đúng chỉ dành cho bằng chứng mạnh
+(`STRONG_LOCK_RULES`, cộng các luật có hành động tối thiểu là khoá: đoán OTP liên tục, nguồn trong danh sách chặn). Đây là
+chính sách phản ứng, không đổi xác suất (`probability`); điểm hiển thị hạ xuống sát dưới ngưỡng khoá để điểm và hành động
+không mâu thuẫn (cùng cách nâng điểm khi luật ép mức tối thiểu). Các phép đo ngoại tuyến (`ml/`) gọi không truyền
+`password_ok` nên vẫn đo mức rủi ro thuần.
+
 Danh tiếng hạ tầng gộp cùng cách, lấy MAX trong nhóm: Tor/datacenter/VPN/blocklist đều là thuộc tính của cùng một
 IP, không phải bằng chứng độc lập (bộ kịch bản có nhãn: 43/56 lần thử hợp lệ qua VPN khớp cả `vpn_ip` lẫn `datacenter_ip`, nhà cung
 cấp VPN thuê máy chủ ở trung tâm dữ liệu). Noisy-OR sẽ đếm "IP này của nhà cung cấp VPN" hai lần.
@@ -43,6 +51,8 @@ from app.detection.hybrid.calibration import ACTION_RANK, ActionBands, RuleWeigh
 REPUTATION_CATEGORY = "Danh tiếng hạ tầng"
 assert REPUTATION_CATEGORY in CATEGORIES  # lỗi sớm nếu ai đổi tên nhóm trong registry.py mà quên sửa ở đây (test cũng kiểm tra lại)
 GEO_LABEL = "mô hình địa lý-thời gian"  # nhãn mặc định của nguồn `ml_geo`
+# Luật đủ mạnh để khoá cả khi mật khẩu đúng (ngoài các luật có min_action="lock"): lưu lượng qua Tor exit node.
+STRONG_LOCK_RULES = frozenset({"tor_exit"})
 
 
 def noisy_or(probabilities: Iterable[float | None]) -> float:
@@ -89,6 +99,7 @@ class RiskResult:
     overridden_by: str | None  # mã luật đã ép hành động lên mức tối thiểu của nó; None nếu hành động đến từ điểm
     contributions: tuple[Contribution, ...]
     ml_geo_probability: float | None = None  # Nguồn địa lý-thời gian (tầng 3), None nếu không chấm (cold-start, chưa có mô hình)
+    downgraded_from: str | None = None  # "lock" nếu mật khẩu đúng và đã hạ khoá xuống xác thực thêm (docstring module)
 
     @property
     def is_overridden(self) -> bool:
@@ -104,6 +115,7 @@ def combine_risk(
     registry: Mapping[str, RuleSpec] | None = None,
     ml_geo_probability: float | None = None,
     ml_geo_label: str | None = None,
+    password_ok: bool = False,
 ) -> RiskResult:
     """Chấm một lần thử.
 
@@ -114,12 +126,14 @@ def combine_risk(
     phải noisy-OR (xem docstring module). `ml_geo_label`: nhãn hiển thị của nguồn đó (mặc định `GEO_LABEL`; pipeline thêm
     các đặc trưng lệch nhiều nhất).
     `hits`: các luật đã khớp của một lần thử (`Evaluation.hits`, gồm cả luật `shadow`: vẫn là bằng chứng có trọng số,
-    chỉ không được ép hành động tối thiểu, xem docstring module)."""
+    chỉ không được ép hành động tối thiểu, xem docstring module).
+    `password_ok`: lần thử nhập đúng mật khẩu; khi đó mức khoá chỉ giữ nếu có bằng chứng mạnh (docstring module)."""
     registry = REGISTRY if registry is None else registry
     rule_probs: list[float] = []
     reputation_probs: list[float] = []
     contributions: list[Contribution] = []
     forced_action, forced_by = "allow", None
+    strong_evidence = False
     seen: set[str] = set()
 
     for hit in hits:
@@ -135,6 +149,8 @@ def combine_risk(
         # nhiều luật cùng ép thì lấy mức nặng nhất (cùng mức: luật khớp trước).
         if spec is not None and spec.min_action is not None and not hit.is_shadow and hit.forces and ACTION_RANK[spec.min_action] > ACTION_RANK[forced_action]:
             forced_action, forced_by = spec.min_action, hit.rule_id
+        if spec is not None and not hit.is_shadow and hit.forces and (spec.min_action == "lock" or hit.rule_id in STRONG_LOCK_RULES):
+            strong_evidence = True
 
     rule_probability = noisy_or(rule_probs)
     reputation_probability = max(reputation_probs, default=0.0)  # cùng một IP: phụ thuộc, lấy max (docstring module)
@@ -152,9 +168,13 @@ def combine_risk(
     if ACTION_RANK[forced_action] > ACTION_RANK[action]:  # luật ép mức nặng hơn mức điểm tự đạt -> theo luật, nâng điểm hiển thị
         action, overridden_by = forced_action, forced_by
         score = max(score, bands.floor(action))
+    downgraded_from = None
+    if password_ok and action == "lock" and not strong_evidence:
+        action, downgraded_from = "step_up", "lock"
+        score = min(score, bands.lock_at - 1)
     contributions.sort(key=lambda c: -c.weight)
     return RiskResult(
         score=score, action=action, probability=probability, ml_probability=ml_probability, rule_probability=rule_probability,
         reputation_probability=reputation_probability, overridden_by=overridden_by, contributions=tuple(contributions),
-        ml_geo_probability=ml_geo_probability,
+        ml_geo_probability=ml_geo_probability, downgraded_from=downgraded_from,
     )

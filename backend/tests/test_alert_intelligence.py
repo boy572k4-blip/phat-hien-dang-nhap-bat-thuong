@@ -318,3 +318,21 @@ def test_every_family_the_engine_can_suggest_fits_the_database_columns():
     limit = min(Alert.__table__.c.attack_family.type.length, Campaign.__table__.c.attack_family.type.length)
     assert all(len(f) <= limit for f in families), [f for f in families if len(f) > limit]
     assert max(len(rule_id) for rule_id in REGISTRY) <= Alert.__table__.c.rule_id.type.length
+
+
+def test_message_explains_why_a_correct_password_only_gets_an_otp():
+    from dataclasses import replace
+
+    from app.detection.alert_intelligence import DOWNGRADE_NOTE, Incident
+
+    risk = replace(_risk_result([Contribution("ml", "mô hình học máy", 0.79, "ml")]), score=69, action="step_up", downgraded_from="lock")
+    assert DOWNGRADE_NOTE in build_alert_message(risk, novelty_facts=[], family=None, confidence=None)
+
+    incident = Incident.start(risk, family=None, confidence=None, evidence={})
+    assert incident.downgraded and incident.explanation()["downgraded"] is True
+    assert DOWNGRADE_NOTE in build_alert_message(incident, novelty_facts=[], family=None, confidence=None)
+
+    plain = _risk_result([Contribution("ml", "mô hình học máy", 0.9, "ml")])
+    assert DOWNGRADE_NOTE not in build_alert_message(plain, novelty_facts=[], family=None, confidence=None)
+    assert not incident.extend(plain, family=None, confidence=None, evidence={}).downgraded  # lần sau khoá thật: bỏ ghi chú
+

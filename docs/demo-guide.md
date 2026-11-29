@@ -58,13 +58,15 @@ cd attack-sim
 | 2 | Tab web app: `user020` / `Demo@12345` | Đăng nhập thành công; dòng mới hiện ngay trong log (trình duyệt lạ với tài khoản nên có thể là "Cảnh báo" điểm thấp, vẫn cho qua) | 1' |
 | 3 | Tab web app: `user020` sai mật khẩu 5 lần rồi đúng | Không vào thẳng được, màn hình OTP; nhập sai mã → bị từ chối; nhập mã đúng → vào được. Dashboard: cảnh báo "Dò mật khẩu… 5 lần sai/5 phút" kèm giải thích | 2' |
 | 4 | `demo_all.py`, kịch bản 1–2 | Dò mật khẩu chỉ **cảnh báo** (người quên mật khẩu cũng vậy); dò danh sách tài khoản thì **khoá IP**, panel "Khoá tạm & chặn" có IP | 2' |
-| 5 | Kịch bản 3–4 | Đoán trúng mật khẩu sau chuỗi sai → OTP hoặc khoá; di chuyển TP.HCM → Brisbane trong vài giây → khoá, **bản đồ vẽ đường nối** | 2' |
-| 6 | Kịch bản 5–7 | Tor → khoá dù đúng mật khẩu; script tự động → khoá ngay; datacenter + thiết bị lạ → OTP. Mở một cảnh báo: "Bằng chứng" liệt kê luật + hai mô hình học máy với tỉ lệ đóng góp | 2' |
+| 5 | Kịch bản 3–4 | Đoán trúng mật khẩu sau chuỗi sai → OTP; di chuyển TP.HCM → Brisbane trong vài giây → OTP (mật khẩu đúng), **bản đồ vẽ đường nối** | 2' |
+| 6 | Kịch bản 5–7 | Tor → khoá dù đúng mật khẩu (nếu điểm vượt 70); script tự động → khoá ngay (lần thử sai mật khẩu); datacenter + thiết bị lạ → OTP. Mở một cảnh báo: "Bằng chứng" liệt kê luật + hai mô hình học máy với tỉ lệ đóng góp | 2' |
 | 7 | Bấm "Mở khoá" một mục; bấm "Đúng" / "Báo nhầm" một cảnh báo | Quản trị viên có quyền cuối; phản hồi được ghi để chỉnh ngưỡng riêng từng tài khoản | 1' |
 | 8 | Trang Chiến dịch → Luật → bấm một chấm trên biểu đồ (hoặc tên tài khoản) | Cảnh báo gom theo IP; bật/tắt, chỉnh ngưỡng luật không cần sửa code; hồ sơ rủi ro từng người với biểu đồ điểm các lần đăng nhập (lịch sử xám ở đáy, lần bất thường vọt lên vùng màu) | 1' |
 
-Kết quả kịch bản 3 và 7 có thể là OTP **hoặc** khoá: điểm mô hình học máy phụ thuộc giờ và thứ trong tuần lúc chạy. Cả hai đều là phát
-hiện đúng: nói thẳng điều này nếu hội đồng hỏi.
+Nhập đúng mật khẩu thì hệ thống tối đa chỉ hỏi OTP, kể cả khi điểm vượt ngưỡng khoá: người đó có thể chính là chủ tài khoản (gõ sai vài
+lần rồi nhớ ra, vừa bị khoá nhầm). Chủ tài khoản qua được bằng mã, kẻ chỉ có mật khẩu thì không. Khoá khi mật khẩu đúng chỉ dành cho
+bằng chứng mạnh: đoán OTP liên tục, nguồn trong danh sách chặn, Tor. Lần thử sai mật khẩu vẫn có thể bị khoá theo điểm (dò danh sách
+tài khoản → khoá IP).
 
 Muốn demo cổng quản trị tự bảo vệ: đăng xuất, nhập sai mật khẩu quản trị 5 lần → "tạm khoá, thử lại sau khoảng 15 phút"; bảng
 "Đăng nhập quản trị gần đây" ghi lại từng lần. **Làm ở cuối buổi** (hoặc `reset.ps1` sau đó) vì chính máy demo bị khoá cửa quản trị 15 phút.
@@ -85,6 +87,7 @@ Muốn demo cổng quản trị tự bảo vệ: đăng xuất, nhập sai mật
 - **"Dữ liệu demo là thật à?"**: Không, giả lập (25 tài khoản, lịch sử 60 ngày); tấn công do script gửi HTTP thật tới hệ thống đang chạy,
   IP kẻ tấn công giả lập qua header `X-Forwarded-For` (chỉ tin khi gửi từ chính máy demo). Bằng chứng trên log thật: LANL
   ([`lanl-validation.md`](lanl-validation.md)).
-- **"Sao kịch bản 3 lần này khoá, lúc thử lại OTP?"**: Luật ép tối thiểu OTP; mô hình học máy cộng thêm điểm theo độ lạ (giờ, thứ, thiết
-  bị): vượt 70 thì khoá.
+- **"Điểm 69 sao chỉ hỏi OTP mà không khoá?"**: Mật khẩu đúng nên hệ thống hạ khoá xuống xác thực thêm (cảnh báo ghi rõ câu này). Khoá
+  người nhập đúng mật khẩu sẽ khoá nhầm chủ tài khoản và cho kẻ tấn công cách giữ họ ngoài cửa; OTP chặn được kẻ chỉ có mật khẩu.
+- **"Kẻ tấn công cứ đoán OTP thì sao?"**: Sai 10 mã (hai lượt OTP) thì luật đoán OTP liên tục khoá tài khoản ở lần đăng nhập kế tiếp.
 - **"Demo hỏng thì sao?"**: `reset.ps1` đưa về trạng thái sạch trong ~1 phút; `start.ps1` kiểm tra 15 điều kiện trước khi mở.

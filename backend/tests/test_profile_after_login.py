@@ -87,3 +87,18 @@ def test_a_step_up_login_is_added_to_the_profile_only_after_the_right_otp(client
 
     devices, count = _profile(db_session, user)
     assert [d.user_agent for d in devices] == [CHROME_UA] and count == 1
+
+
+def test_the_pipeline_tells_the_scorer_whether_the_password_was_correct(client, db_session, monkeypatch):
+    """Mật khẩu đúng thì bộ chấm chỉ được khoá khi có bằng chứng mạnh (hybrid/combine.py); pipeline phải truyền đúng cờ."""
+    _create_user(db_session)
+    engine = hybrid_runtime.get_engine()
+    real_evaluate = engine.evaluate
+    seen = []
+    monkeypatch.setattr(engine, "evaluate", lambda *args, **kwargs: seen.append(kwargs.get("password_ok")) or real_evaluate(*args, **kwargs))
+
+    client.post("/login", json={"username": "alice", "password": "sai-mat-khau"}, headers={"user-agent": CHROME_UA})
+    _login(client)
+
+    assert seen == [False, True]
+

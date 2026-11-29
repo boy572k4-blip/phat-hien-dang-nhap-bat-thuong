@@ -94,3 +94,20 @@ Rule engine chưa từng chạy trên dòng kẻ tấn công mô phỏng (chúng
 - Hành động tối thiểu (gồm `blocklist_hit` → `lock`) không kiểm được trên RBA (blocklist rỗng, không toạ độ khi replay), kiểm bằng unit test tổng hợp (`tests/test_hybrid_combine.py`) và qua pipeline thật (`tests/test_pipeline_mr21.py`).
 - Chuyển miền sang "live" (log thật của web app mẫu) chưa làm được: cần pipeline tính đặc trưng RBA và chạy rule engine trên `login_events`, việc đó thuộc (tích hợp realtime).
 - 38 ATO tương lai đã bị nhìn (chỉ xác nhận, không phải kiểm định độc lập); ATO của RBA có đặc điểm nhân tạo (nhà mạng hiếm, xem `rare_network_login`).
+
+## 6. Mật khẩu đúng: tối đa xác thực thêm
+
+Điểm và hành động ở các mục trên là mức rủi ro thuần. Khi chạy thật, pipeline áp thêm một chính sách phản ứng
+(`password_ok` trong `app/detection/hybrid/combine.py`): lần thử nhập **đúng** mật khẩu mà điểm chạm ngưỡng khoá thì chỉ yêu cầu
+xác thực thêm (OTP), trừ khi có bằng chứng mạnh: luật có hành động tối thiểu là khoá (`otp_guessing`, `blocklist_hit`) hoặc
+`tor_exit` ở chế độ bật.
+
+Lý do (đo trên demo ngày 29/11/2026): trước khi có chính sách này, chủ tài khoản gõ sai 3 lần rồi nhập đúng bị khoá 30 phút (điểm
+79); bị khoá rồi bấm thử lại 10 lần, được mở khoá thì lần nhập đúng kế tiếp bị khoá tiếp (điểm 81), trái với ghi chú thiết kế
+của `blocked_retry` ("ép xác thực thêm chứ không khoá lại"); đăng nhập đúng 8 lần trong 10 phút cũng bị khoá (điểm 70). Người
+nhập đúng mật khẩu có thể chính là chủ tài khoản; OTP chặn được kẻ chỉ có mật khẩu mà không khoá nhầm chủ tài khoản. Kẻ cứ đoán
+mã OTP thì sau 10 lần sai bị `otp_guessing` khoá.
+
+Chính sách không đổi xác suất của bằng chứng; điểm hiển thị hạ xuống ngay dưới ngưỡng khoá để điểm và hành động không mâu thuẫn
+(cùng cách nâng điểm khi luật ép mức tối thiểu), và cảnh báo ghi rõ "Mật khẩu đúng nên chỉ yêu cầu xác thực thêm thay vì
+khoá". Các phép đo ngoại tuyến ở mục 2–4 gọi bộ gộp không kèm cờ này nên vẫn là số đo mức rủi ro, không đổi.

@@ -41,7 +41,7 @@ from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.detection import alert_intelligence, hybrid_runtime, ml_model, perf
 from app.detection.adaptive_threshold import apply_delta
-from app.detection.alert_intelligence import DEDUP_WINDOW, Incident, action_vi, format_reasons
+from app.detection.alert_intelligence import DEDUP_WINDOW, DOWNGRADE_NOTE, Incident, action_vi, format_reasons
 from app.detection.baseline import record_successful_login
 from app.detection.campaign_correlation import LIVE_CAMPAIGN_WINDOW
 from app.detection.engine.registry import REGISTRY
@@ -185,7 +185,8 @@ def _combine(db: Session, *, event: LoginEvent, user_id: int | None, evaluation:
         if risk_profile is not None and risk_profile.threshold_delta > 0:
             bands = apply_delta(engine.profile.bands, risk_profile.threshold_delta)
     risk = engine.evaluate(
-        features, evaluation.hits, bands=bands, ml=models.assessment, ml_geo=models.geo, ml_geo_label=models.geo_label
+        features, evaluation.hits, bands=bands, ml=models.assessment, ml_geo=models.geo, ml_geo_label=models.geo_label,
+        password_ok=event.success,
     )
     event.hybrid_risk_score = risk.score
     event.hybrid_action = risk.action
@@ -255,6 +256,8 @@ def _respond(db: Session, *, event: LoginEvent, alert: Alert, risk: RiskResult, 
     if risk.overridden_by is not None:  # nói rõ hành động đến từ luật xác định, không phải từ điểm
         spec = REGISTRY.get(risk.overridden_by)
         reasons = f"luật \"{spec.title if spec is not None else risk.overridden_by}\" yêu cầu tối thiểu mức {action_vi(risk.action)}; {reasons}"
+    if risk.downgraded_from is not None:
+        reasons = f"{reasons}. {DOWNGRADE_NOTE}"
     response_action = ResponseAction(
         login_event_id=event.id, alert_id=alert.id, user_id=event.user_id, action=risk.action,
         reason=f"Điểm {risk.score}/100, {action_vi(risk.action)}. Lý do: {reasons}.",

@@ -142,6 +142,7 @@ class HybridEngine:
         ml: MlAssessment | None = None,
         ml_geo: float | None = None,
         ml_geo_label: str | None = None,
+        password_ok: bool = False,
     ) -> RiskResult:
         """Điểm 0-100 + hành động cho một lần thử, không bao giờ raise (mọi lỗi rơi về `combine_risk` với `ml_probability=None`).
 
@@ -152,7 +153,8 @@ class HybridEngine:
 
         `ml`: kết quả `ml_assessment` đã tính sẵn cho chính lần thử này (pipeline cần thành phần dẫn đầu nên tính trước
         rồi truyền vào, tránh chạy mô hình lần thứ hai). `None` thì tự tính. `ml_geo`: xác suất của nguồn địa
-        lý-thời gian (`ml_geo_probability`), `None` nếu không chấm; `ml_geo_label`: nhãn hiển thị của nguồn đó."""
+        lý-thời gian (`ml_geo_probability`), `None` nếu không chấm; `ml_geo_label`: nhãn hiển thị của nguồn đó.
+        `password_ok`: lần thử nhập đúng mật khẩu (`combine_risk`)."""
         effective_bands = bands if bands is not None else self.profile.bands
         try:
             ml_probability = (ml if ml is not None else self.ml_assessment(features)).probability
@@ -161,7 +163,7 @@ class HybridEngine:
         try:
             return combine_risk(
                 ml_probability=ml_probability, hits=hits, weights=self.profile.weights, bands=effective_bands,
-                ml_geo_probability=ml_geo, ml_geo_label=ml_geo_label,
+                ml_geo_probability=ml_geo, ml_geo_label=ml_geo_label, password_ok=password_ok,
             )
         except Exception:  # noqa: BLE001 — combine_risk là hàm thuần không nên lỗi, nhưng "không bao giờ raise" là bất biến của cả pipeline
             logger.exception("lỗi khi gộp điểm hybrid — coi như không có bằng chứng nào")

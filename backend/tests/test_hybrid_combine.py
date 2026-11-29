@@ -236,3 +236,43 @@ def test_a_custom_registry_can_be_passed_in_for_rules_outside_the_default_one():
     custom = {"trap": RuleSpec(id="trap", title="bẫy", category=REPUTATION_CATEGORY, severity="high", techniques=(), description="", params=(), needs=(), default_mode="enforce", evaluate=lambda ctx: None)}
     result = combine_risk(ml_probability=None, hits=[hit("trap")], weights=weights({"trap": 0.7}), bands=BANDS, registry=custom)
     assert result.reputation_probability == pytest.approx(0.7) and result.rule_probability == 0.0
+
+
+# ------------------------------------------------------------------------------------------------ mật khẩu đúng: tối đa xác thực thêm
+
+
+def test_a_correct_password_is_challenged_with_an_otp_instead_of_locked_when_only_the_score_says_lock():
+    """Chủ tài khoản gõ sai vài lần rồi nhập đúng: điểm cao nhưng không có bằng chứng mạnh, nên chỉ hỏi OTP."""
+    locked = combine_risk(ml_probability=0.9, hits=[], weights=weights({}), bands=BANDS)
+    challenged = combine_risk(ml_probability=0.9, hits=[], weights=weights({}), bands=BANDS, password_ok=True)
+
+    assert locked.action == "lock" and locked.downgraded_from is None
+    assert challenged.action == "step_up" and challenged.downgraded_from == "lock"
+    assert challenged.score == BANDS.lock_at - 1  # điểm hiển thị nằm trong vùng của hành động, không mâu thuẫn
+    assert challenged.probability == pytest.approx(locked.probability)  # xác suất của bằng chứng không đổi
+
+
+def test_a_correct_password_below_the_lock_band_is_left_as_it_is():
+    result = combine_risk(ml_probability=0.6, hits=[], weights=weights({}), bands=BANDS, password_ok=True)
+    assert result.action == "step_up" and result.score == 60 and result.downgraded_from is None
+
+
+def test_a_rule_that_forces_a_lock_still_locks_even_with_the_correct_password():
+    result = combine_risk(ml_probability=0.1, hits=[hit("forces_lock")], weights=weights({}), bands=BANDS, registry=CUSTOM, password_ok=True)
+    assert result.action == "lock" and result.downgraded_from is None
+
+
+def test_tor_is_strong_enough_to_lock_a_correct_password_when_the_score_reaches_lock():
+    result = combine_risk(ml_probability=0.9, hits=[hit("tor_exit")], weights=weights({"tor_exit": 0.31}), bands=BANDS, password_ok=True)
+    assert result.action == "lock" and result.downgraded_from is None
+
+
+def test_a_shadow_strong_rule_does_not_keep_the_lock():
+    result = combine_risk(ml_probability=0.9, hits=[hit("tor_exit", mode="shadow")], weights=weights({"tor_exit": 0.31}), bands=BANDS, password_ok=True)
+    assert result.action == "step_up" and result.downgraded_from == "lock"
+
+
+def test_the_real_rules_that_force_a_lock_are_the_strong_evidence():
+    """Chỉ hai luật thật được ép khoá: đoán OTP liên tục và nguồn trong danh sách chặn."""
+    assert sorted(rid for rid, s in REGISTRY.items() if s.min_action == "lock") == ["blocklist_hit", "otp_guessing"]
+
