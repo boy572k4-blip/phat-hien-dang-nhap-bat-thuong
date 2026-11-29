@@ -41,7 +41,7 @@ from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.detection import alert_intelligence, hybrid_runtime, ml_model, perf
 from app.detection.adaptive_threshold import apply_delta
-from app.detection.alert_intelligence import DEDUP_WINDOW, DOWNGRADE_NOTE, Incident, action_vi, format_reasons
+from app.detection.alert_intelligence import DEDUP_WINDOW, DOWNGRADE_NOTE, UPGRADE_NOTE, Incident, action_vi, format_reasons
 from app.detection.baseline import record_successful_login
 from app.detection.campaign_correlation import LIVE_CAMPAIGN_WINDOW
 from app.detection.engine.registry import REGISTRY
@@ -258,6 +258,8 @@ def _respond(db: Session, *, event: LoginEvent, alert: Alert, risk: RiskResult, 
         reasons = f"luật \"{spec.title if spec is not None else risk.overridden_by}\" yêu cầu tối thiểu mức {action_vi(risk.action)}; {reasons}"
     if risk.downgraded_from is not None:
         reasons = f"{reasons}. {DOWNGRADE_NOTE}"
+    if risk.upgraded_from is not None:
+        reasons = f"{reasons}. {UPGRADE_NOTE}"
     response_action = ResponseAction(
         login_event_id=event.id, alert_id=alert.id, user_id=event.user_id, action=risk.action,
         reason=f"Điểm {risk.score}/100, {action_vi(risk.action)}. Lý do: {reasons}.",
@@ -269,7 +271,8 @@ def _respond(db: Session, *, event: LoginEvent, alert: Alert, risk: RiskResult, 
 
     if risk.action == "lock":
         # Khoá áp dụng cho mọi lần thử dẫn tới "lock", kể cả lần sai mật khẩu (chạy nền, không có HTTP nào đang chờ).
-        kind, value = lock_kind_and_value(user_id=event.user_id, username=username, ip=ip)
+        # Nâng từ xác thực thêm vì mật khẩu sai: khoá nguồn tấn công (IP), không khoá tài khoản đang bị thử.
+        kind, value = ("ip", ip) if risk.upgraded_from is not None else lock_kind_and_value(user_id=event.user_id, username=username, ip=ip)
         new_expiry = event.created_at + LOCK_TTL
         # "lock" có thể đến từ chính blocklist_hit (mục đã có sẵn), UniqueConstraint(kind, value): tái dùng mục cũ, chỉ
         # GIA hạn nếu lần khoá này đi xa hơn (không bao giờ rút ngắn một mục dài hơn/vĩnh viễn).

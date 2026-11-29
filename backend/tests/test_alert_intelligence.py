@@ -336,3 +336,13 @@ def test_message_explains_why_a_correct_password_only_gets_an_otp():
     assert DOWNGRADE_NOTE not in build_alert_message(plain, novelty_facts=[], family=None, confidence=None)
     assert not incident.extend(plain, family=None, confidence=None, evidence={}).downgraded  # lần sau khoá thật: bỏ ghi chú
 
+
+def test_message_explains_why_a_wrong_password_locks_the_ip():
+    from dataclasses import replace
+
+    from app.detection.alert_intelligence import UPGRADE_NOTE, Incident
+
+    risk = replace(_risk_result([Contribution("credential_stuffing", "IP thử 5 tài khoản", 0.35, "rule")]), score=70, upgraded_from="step_up")
+    assert UPGRADE_NOTE in build_alert_message(risk, novelty_facts=[], family=None, confidence=None)
+    incident = Incident.start(risk, family=None, confidence=None, evidence={})
+    assert incident.upgraded and incident.explanation()["upgraded"] is True

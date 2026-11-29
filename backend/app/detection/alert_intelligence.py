@@ -231,6 +231,7 @@ class Incident:
     occurrences: int = 1
     lead_rule: str | None = None  # luật dẫn đầu của lần thử quyết định (cùng lần thử với `family`)
     downgraded: bool = False  # hành động nặng nhất là xác thực thêm vì mật khẩu đúng (đã hạ từ khoá)
+    upgraded: bool = False  # hành động nặng nhất là khoá IP vì mật khẩu sai (đã nâng từ xác thực thêm)
 
     @staticmethod
     def _lead_rule_of(risk: RiskResult) -> str | None:
@@ -241,7 +242,7 @@ class Incident:
         return cls(
             score=risk.score, action=risk.action, overridden_by=risk.overridden_by, contributions=tuple(risk.contributions),
             evidence=dict(evidence), family=family, confidence=confidence, lead_rule=cls._lead_rule_of(risk),
-            downgraded=risk.downgraded_from is not None,
+            downgraded=risk.downgraded_from is not None, upgraded=risk.upgraded_from is not None,
         )
 
     def extend(self, risk: RiskResult, *, family: str | None, confidence: float | None, evidence: Mapping[str, Mapping]) -> "Incident":
@@ -267,6 +268,9 @@ class Incident:
             downgraded=(risk.downgraded_from is not None) if escalates else (
                 self.downgraded or (risk.action == self.action and risk.downgraded_from is not None)
             ),
+            upgraded=(risk.upgraded_from is not None) if escalates else (
+                self.upgraded or (risk.action == self.action and risk.upgraded_from is not None)
+            ),
         )
 
     @property
@@ -283,6 +287,7 @@ class Incident:
             "forced_by": self.overridden_by,
             "lead_rule": self.lead_rule,
             "downgraded": self.downgraded,
+            "upgraded": self.upgraded,
             "evidence": json_safe(self.evidence),
         }
 
@@ -299,7 +304,7 @@ class Incident:
             contributions=contributions, evidence=dict(explanation.get("evidence") or {}), family=alert.attack_family,
             confidence=alert.attack_family_confidence, occurrences=alert.occurrence_count or 1,
             lead_rule=explanation.get("lead_rule", getattr(alert, "rule_id", None)),
-            downgraded=bool(explanation.get("downgraded", False)),
+            downgraded=bool(explanation.get("downgraded", False)), upgraded=bool(explanation.get("upgraded", False)),
         )
 
 
@@ -307,6 +312,7 @@ class Incident:
 
 
 ACTION_VI = {"allow": "cho qua", "alert": "cảnh báo", "step_up": "xác thực thêm (OTP)", "lock": "khoá"}
+UPGRADE_NOTE = "Mật khẩu sai nên không thể hỏi mã OTP: khoá IP nguồn thay cho xác thực thêm"
 DOWNGRADE_NOTE = "Mật khẩu đúng nên chỉ yêu cầu xác thực thêm thay vì khoá: chủ tài khoản qua được bằng mã OTP, người chỉ có mật khẩu thì không"
 
 
@@ -334,6 +340,8 @@ def build_alert_message(
         parts.append(f"Luật \"{title}\" yêu cầu tối thiểu mức {action}.")
     if getattr(risk_result, "downgraded", False) or getattr(risk_result, "downgraded_from", None) is not None:
         parts.append(DOWNGRADE_NOTE + ".")
+    if getattr(risk_result, "upgraded", False) or getattr(risk_result, "upgraded_from", None) is not None:
+        parts.append(UPGRADE_NOTE + ".")
     if novelty_facts:
         parts.append(novelty_facts[0].text[0].upper() + novelty_facts[0].text[1:] + ".")
     if family:

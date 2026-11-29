@@ -65,8 +65,9 @@ cd attack-sim
 
 Nhập đúng mật khẩu thì hệ thống tối đa chỉ hỏi OTP, kể cả khi điểm vượt ngưỡng khoá: người đó có thể chính là chủ tài khoản (gõ sai vài
 lần rồi nhớ ra, vừa bị khoá nhầm). Chủ tài khoản qua được bằng mã, kẻ chỉ có mật khẩu thì không. Khoá khi mật khẩu đúng chỉ dành cho
-bằng chứng mạnh: đoán OTP liên tục, nguồn trong danh sách chặn, Tor. Lần thử sai mật khẩu vẫn có thể bị khoá theo điểm (dò danh sách
-tài khoản → khoá IP).
+bằng chứng mạnh: đoán OTP liên tục, nguồn trong danh sách chặn, Tor. Ngược lại, lần thử **sai** mật khẩu mà điểm ở mức xác thực
+thêm (nhồi thông tin, dò danh sách tài khoản) thì không có OTP nào để hỏi, nên hệ thống khoá IP nguồn, không khoá tài khoản đang
+bị thử.
 
 Muốn demo cổng quản trị tự bảo vệ: đăng xuất, nhập sai mật khẩu quản trị 5 lần → "tạm khoá, thử lại sau khoảng 15 phút"; bảng
 "Đăng nhập quản trị gần đây" ghi lại từng lần. **Làm ở cuối buổi** (hoặc `reset.ps1` sau đó) vì chính máy demo bị khoá cửa quản trị 15 phút.

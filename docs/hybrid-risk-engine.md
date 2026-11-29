@@ -108,6 +108,11 @@ của `blocked_retry` ("ép xác thực thêm chứ không khoá lại"); đăng
 nhập đúng mật khẩu có thể chính là chủ tài khoản; OTP chặn được kẻ chỉ có mật khẩu mà không khoá nhầm chủ tài khoản. Kẻ cứ đoán
 mã OTP thì sau 10 lần sai bị `otp_guessing` khoá.
 
+Chiều ngược lại: lần thử nhập **sai** mật khẩu mà điểm ở mức xác thực thêm (vd nhồi thông tin: 5 tài khoản, 10 lần sai trong 5
+phút được 60 điểm) thì không có OTP nào để hỏi, xác thực thêm chỉ còn là một dòng cảnh báo trong khi kẻ tấn công cứ thử tiếp. Hành
+động nâng lên khoá và khoá **IP nguồn**, không khoá tài khoản đang bị thử (tài khoản đó là nạn nhân); điểm hiển thị nâng lên ngưỡng
+khoá, cảnh báo ghi "Mật khẩu sai nên không thể hỏi mã OTP: khoá IP nguồn thay cho xác thực thêm".
+
 Chính sách không đổi xác suất của bằng chứng; điểm hiển thị hạ xuống ngay dưới ngưỡng khoá để điểm và hành động không mâu thuẫn
 (cùng cách nâng điểm khi luật ép mức tối thiểu), và cảnh báo ghi rõ "Mật khẩu đúng nên chỉ yêu cầu xác thực thêm thay vì
-khoá". Các phép đo ngoại tuyến ở mục 2–4 gọi bộ gộp không kèm cờ này nên vẫn là số đo mức rủi ro, không đổi.
+khoá". Các phép đo ngoại tuyến ở mục 2–4 gọi bộ gộp không kèm cờ này (`password_ok=None`) nên vẫn là số đo mức rủi ro, không đổi.

@@ -276,3 +276,23 @@ def test_the_real_rules_that_force_a_lock_are_the_strong_evidence():
     """Chỉ hai luật thật được ép khoá: đoán OTP liên tục và nguồn trong danh sách chặn."""
     assert sorted(rid for rid, s in REGISTRY.items() if s.min_action == "lock") == ["blocklist_hit", "otp_guessing"]
 
+
+# ------------------------------------------------------------------------------------------------ mật khẩu sai: xác thực thêm -> khoá
+
+
+def test_a_wrong_password_scored_at_step_up_is_locked_because_there_is_no_otp_to_ask():
+    result = combine_risk(ml_probability=0.6, hits=[], weights=weights({}), bands=BANDS, password_ok=False)
+    assert result.action == "lock" and result.upgraded_from == "step_up" and result.score == BANDS.lock_at
+
+
+def test_without_the_password_flag_no_response_policy_is_applied():
+    """Phép đo ngoại tuyến gọi không kèm cờ: giữ nguyên mức rủi ro thuần, không nâng, không hạ."""
+    assert combine_risk(ml_probability=0.6, hits=[], weights=weights({}), bands=BANDS).action == "step_up"
+    assert combine_risk(ml_probability=0.9, hits=[], weights=weights({}), bands=BANDS).action == "lock"
+
+
+def test_a_wrong_password_below_step_up_or_already_locked_is_left_as_it_is():
+    alert = combine_risk(ml_probability=0.3, hits=[], weights=weights({}), bands=BANDS, password_ok=False)
+    locked = combine_risk(ml_probability=0.9, hits=[], weights=weights({}), bands=BANDS, password_ok=False)
+    assert alert.action == "alert" and alert.upgraded_from is None
+    assert locked.action == "lock" and locked.upgraded_from is None

@@ -31,8 +31,13 @@ Mật khẩu đúng (`password_ok`): điểm chạm mức khoá nhưng không c�
 chặn được kẻ chỉ có mật khẩu mà không giữ chủ tài khoản ngoài cửa. Khoá khi mật khẩu đúng chỉ dành cho bằng chứng mạnh
 (`STRONG_LOCK_RULES`, cộng các luật có hành động tối thiểu là khoá: đoán OTP liên tục, nguồn trong danh sách chặn). Đây là
 chính sách phản ứng, không đổi xác suất (`probability`); điểm hiển thị hạ xuống sát dưới ngưỡng khoá để điểm và hành động
-không mâu thuẫn (cùng cách nâng điểm khi luật ép mức tối thiểu). Các phép đo ngoại tuyến (`ml/`) gọi không truyền
-`password_ok` nên vẫn đo mức rủi ro thuần.
+không mâu thuẫn (cùng cách nâng điểm khi luật ép mức tối thiểu).
+
+Mật khẩu sai (`password_ok=False`) mà điểm ở mức xác thực thêm: không có OTP nào để hỏi người gõ sai mật khẩu, nên
+xác thực thêm chỉ còn là một dòng cảnh báo trong khi kẻ nhồi thông tin cứ thử tiếp. Nâng lên khoá, và pipeline khoá IP
+nguồn chứ không khoá tài khoản đang bị thử (tài khoản đó là nạn nhân). Điểm hiển thị nâng lên ngưỡng khoá.
+
+Các phép đo ngoại tuyến (`ml/`) gọi không truyền `password_ok` (`None`) nên vẫn đo mức rủi ro thuần.
 
 Danh tiếng hạ tầng gộp cùng cách, lấy MAX trong nhóm: Tor/datacenter/VPN/blocklist đều là thuộc tính của cùng một
 IP, không phải bằng chứng độc lập (bộ kịch bản có nhãn: 43/56 lần thử hợp lệ qua VPN khớp cả `vpn_ip` lẫn `datacenter_ip`, nhà cung
@@ -100,6 +105,7 @@ class RiskResult:
     contributions: tuple[Contribution, ...]
     ml_geo_probability: float | None = None  # Nguồn địa lý-thời gian (tầng 3), None nếu không chấm (cold-start, chưa có mô hình)
     downgraded_from: str | None = None  # "lock" nếu mật khẩu đúng và đã hạ khoá xuống xác thực thêm (docstring module)
+    upgraded_from: str | None = None  # "step_up" nếu mật khẩu sai và đã nâng xác thực thêm lên khoá IP (docstring module)
 
     @property
     def is_overridden(self) -> bool:
@@ -115,7 +121,7 @@ def combine_risk(
     registry: Mapping[str, RuleSpec] | None = None,
     ml_geo_probability: float | None = None,
     ml_geo_label: str | None = None,
-    password_ok: bool = False,
+    password_ok: bool | None = None,
 ) -> RiskResult:
     """Chấm một lần thử.
 
@@ -127,7 +133,8 @@ def combine_risk(
     các đặc trưng lệch nhiều nhất).
     `hits`: các luật đã khớp của một lần thử (`Evaluation.hits`, gồm cả luật `shadow`: vẫn là bằng chứng có trọng số,
     chỉ không được ép hành động tối thiểu, xem docstring module).
-    `password_ok`: lần thử nhập đúng mật khẩu; khi đó mức khoá chỉ giữ nếu có bằng chứng mạnh (docstring module)."""
+    `password_ok`: `True` mật khẩu đúng (mức khoá chỉ giữ nếu có bằng chứng mạnh), `False` mật khẩu sai (mức xác thực thêm
+    nâng lên khoá), `None` không áp chính sách phản ứng (phép đo ngoại tuyến), xem docstring module."""
     registry = REGISTRY if registry is None else registry
     rule_probs: list[float] = []
     reputation_probs: list[float] = []
@@ -168,13 +175,16 @@ def combine_risk(
     if ACTION_RANK[forced_action] > ACTION_RANK[action]:  # luật ép mức nặng hơn mức điểm tự đạt -> theo luật, nâng điểm hiển thị
         action, overridden_by = forced_action, forced_by
         score = max(score, bands.floor(action))
-    downgraded_from = None
-    if password_ok and action == "lock" and not strong_evidence:
+    downgraded_from = upgraded_from = None
+    if password_ok is True and action == "lock" and not strong_evidence:
         action, downgraded_from = "step_up", "lock"
         score = min(score, bands.lock_at - 1)
+    elif password_ok is False and action == "step_up":
+        action, upgraded_from = "lock", "step_up"
+        score = max(score, bands.lock_at)
     contributions.sort(key=lambda c: -c.weight)
     return RiskResult(
         score=score, action=action, probability=probability, ml_probability=ml_probability, rule_probability=rule_probability,
         reputation_probability=reputation_probability, overridden_by=overridden_by, contributions=tuple(contributions),
-        ml_geo_probability=ml_geo_probability, downgraded_from=downgraded_from,
+        ml_geo_probability=ml_geo_probability, downgraded_from=downgraded_from, upgraded_from=upgraded_from,
     )
